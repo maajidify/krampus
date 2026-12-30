@@ -39,7 +39,8 @@ TOKEN_PATTERNS = [
         r"sk-[A-Za-z0-9]{32,}",
         r"AKIA[0-9A-Z]{16}",
         r"xox[baprs]-[A-Za-z0-9-]{10,}",
-        r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+        # A header alone is not a key: require a real base64 body underneath.
+        r"-----BEGIN [A-Z ]*PRIVATE KEY-----\s*(?:[A-Za-z0-9+/=]{16,}\s*){4,}",
     )
 ]
 
@@ -176,6 +177,16 @@ def scan_tree(
 ) -> None:
     started = time.monotonic()
     skip_dirs = {"/proc", "/sys", "/dev", "/run/user"}
+    # Language toolchains ship private keys as test fixtures. Matching them would
+    # report the compiler's test data as a leaked credential, which is noise that
+    # trains the reader to ignore the number.
+    skip_prefixes = (
+        "/usr/share",
+        "/usr/lib",
+        "/usr/local/lib",
+        "/usr/local/share/mise",
+        "/usr/local/go",
+    )
     for root in roots:
         if not root.exists():
             continue
@@ -184,6 +195,9 @@ def scan_tree(
             if time.monotonic() - started > max_seconds:
                 report.skipped += 1
                 return
+            if any(dirpath.startswith(prefix) for prefix in skip_prefixes):
+                dirnames[:] = []
+                continue
             dirnames[:] = [
                 d
                 for d in dirnames
