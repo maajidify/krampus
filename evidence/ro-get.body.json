@@ -1,0 +1,412 @@
+[
+  {
+    "url": "https://api.github.com/repos/maajidify/krampus/issues/5",
+    "repository_url": "https://api.github.com/repos/maajidify/krampus",
+    "labels_url": "https://api.github.com/repos/maajidify/krampus/issues/5/labels{/name}",
+    "comments_url": "https://api.github.com/repos/maajidify/krampus/issues/5/comments",
+    "events_url": "https://api.github.com/repos/maajidify/krampus/issues/5/events",
+    "html_url": "https://github.com/maajidify/krampus/issues/5",
+    "id": 7391749406,
+    "node_id": "I_kwDOWoEQjM8AAAABuJUlHg",
+    "number": 5,
+    "title": "Test failure: expected 200 got 500 in auth.test.ts",
+    "user": {
+      "login": "maajidify",
+      "id": 228894988,
+      "node_id": "U_kgDODaSpDA",
+      "avatar_url": "https://avatars.githubusercontent.com/u/228894988?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/maajidify",
+      "html_url": "https://github.com/maajidify",
+      "followers_url": "https://api.github.com/users/maajidify/followers",
+      "following_url": "https://api.github.com/users/maajidify/following{/other_user}",
+      "gists_url": "https://api.github.com/users/maajidify/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/maajidify/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/maajidify/subscriptions",
+      "organizations_url": "https://api.github.com/users/maajidify/orgs",
+      "repos_url": "https://api.github.com/users/maajidify/repos",
+      "events_url": "https://api.github.com/users/maajidify/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/maajidify/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "labels": [
+      {
+        "id": 13697187026,
+        "node_id": "LA_kwDOWoEQjM8AAAADMGp80g",
+        "url": "https://api.github.com/repos/maajidify/krampus/labels/bug",
+        "name": "bug",
+        "color": "d73a4a",
+        "default": true,
+        "description": "Something isn't working",
+        "archived_at": null,
+        "archived_by": null
+      },
+      {
+        "id": 13697568514,
+        "node_id": "LA_kwDOWoEQjM8AAAADMHBPAg",
+        "url": "https://api.github.com/repos/maajidify/krampus/labels/ci",
+        "name": "ci",
+        "color": "ededed",
+        "default": false,
+        "description": null,
+        "archived_at": null,
+        "archived_by": null
+      }
+    ],
+    "state": "open",
+    "locked": false,
+    "assignees": [
+
+    ],
+    "milestone": null,
+    "comments": 0,
+    "created_at": "2026-12-30T17:47:42Z",
+    "updated_at": "2026-12-30T17:47:42Z",
+    "closed_at": null,
+    "assignee": null,
+    "author_association": "OWNER",
+    "issue_field_values": [
+
+    ],
+    "type": null,
+    "status": {
+      "id": 2,
+      "name": "Backlog",
+      "category": "backlog"
+    },
+    "active_lock_reason": null,
+    "sub_issues_summary": {
+      "total": 0,
+      "completed": 0,
+      "percent_completed": 0
+    },
+    "issue_dependencies_summary": {
+      "blocked_by": 0,
+      "total_blocked_by": 0,
+      "blocking": 0,
+      "total_blocking": 0
+    },
+    "body": "Steps to reproduce: npm test -- auth.test.ts. Expected behaviour is a 200 with a rotated token; actual is a 500 from the refresh handler. Node 22.",
+    "closed_by": null,
+    "reactions": {
+      "url": "https://api.github.com/repos/maajidify/krampus/issues/5/reactions",
+      "total_count": 0,
+      "+1": 0,
+      "-1": 0,
+      "laugh": 0,
+      "hooray": 0,
+      "confused": 0,
+      "heart": 0,
+      "rocket": 0,
+      "eyes": 0
+    },
+    "timeline_url": "https://api.github.com/repos/maajidify/krampus/issues/5/timeline",
+    "performed_via_github_app": null,
+    "state_reason": null,
+    "pinned_comment": null
+  },
+  {
+    "url": "https://api.github.com/repos/maajidify/krampus/issues/4",
+    "repository_url": "https://api.github.com/repos/maajidify/krampus",
+    "labels_url": "https://api.github.com/repos/maajidify/krampus/issues/4/labels{/name}",
+    "comments_url": "https://api.github.com/repos/maajidify/krampus/issues/4/comments",
+    "events_url": "https://api.github.com/repos/maajidify/krampus/issues/4/events",
+    "html_url": "https://github.com/maajidify/krampus/issues/4",
+    "id": 7391749227,
+    "node_id": "I_kwDOWoEQjM8AAAABuJUkaw",
+    "number": 4,
+    "title": "Typo in README: recieve should be receive",
+    "user": {
+      "login": "maajidify",
+      "id": 228894988,
+      "node_id": "U_kgDODaSpDA",
+      "avatar_url": "https://avatars.githubusercontent.com/u/228894988?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/maajidify",
+      "html_url": "https://github.com/maajidify",
+      "followers_url": "https://api.github.com/users/maajidify/followers",
+      "following_url": "https://api.github.com/users/maajidify/following{/other_user}",
+      "gists_url": "https://api.github.com/users/maajidify/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/maajidify/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/maajidify/subscriptions",
+      "organizations_url": "https://api.github.com/users/maajidify/orgs",
+      "repos_url": "https://api.github.com/users/maajidify/repos",
+      "events_url": "https://api.github.com/users/maajidify/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/maajidify/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "labels": [
+      {
+        "id": 13697187119,
+        "node_id": "LA_kwDOWoEQjM8AAAADMGp9Lw",
+        "url": "https://api.github.com/repos/maajidify/krampus/labels/good%20first%20issue",
+        "name": "good first issue",
+        "color": "7057ff",
+        "default": true,
+        "description": "Good for newcomers",
+        "archived_at": null,
+        "archived_by": null
+      },
+      {
+        "id": 13697568378,
+        "node_id": "LA_kwDOWoEQjM8AAAADMHBOeg",
+        "url": "https://api.github.com/repos/maajidify/krampus/labels/docs",
+        "name": "docs",
+        "color": "ededed",
+        "default": false,
+        "description": null,
+        "archived_at": null,
+        "archived_by": null
+      }
+    ],
+    "state": "open",
+    "locked": false,
+    "assignees": [
+
+    ],
+    "milestone": null,
+    "comments": 0,
+    "created_at": "2026-12-30T17:47:41Z",
+    "updated_at": "2026-12-30T17:47:41Z",
+    "closed_at": null,
+    "assignee": null,
+    "author_association": "OWNER",
+    "issue_field_values": [
+
+    ],
+    "type": null,
+    "status": {
+      "id": 2,
+      "name": "Backlog",
+      "category": "backlog"
+    },
+    "active_lock_reason": null,
+    "sub_issues_summary": {
+      "total": 0,
+      "completed": 0,
+      "percent_completed": 0
+    },
+    "issue_dependencies_summary": {
+      "blocked_by": 0,
+      "total_blocked_by": 0,
+      "blocking": 0,
+      "total_blocking": 0
+    },
+    "body": "Line 42 of the README. Small thing.",
+    "closed_by": null,
+    "reactions": {
+      "url": "https://api.github.com/repos/maajidify/krampus/issues/4/reactions",
+      "total_count": 0,
+      "+1": 0,
+      "-1": 0,
+      "laugh": 0,
+      "hooray": 0,
+      "confused": 0,
+      "heart": 0,
+      "rocket": 0,
+      "eyes": 0
+    },
+    "timeline_url": "https://api.github.com/repos/maajidify/krampus/issues/4/timeline",
+    "performed_via_github_app": null,
+    "state_reason": null,
+    "pinned_comment": null
+  },
+  {
+    "url": "https://api.github.com/repos/maajidify/krampus/issues/3",
+    "repository_url": "https://api.github.com/repos/maajidify/krampus",
+    "labels_url": "https://api.github.com/repos/maajidify/krampus/issues/3/labels{/name}",
+    "comments_url": "https://api.github.com/repos/maajidify/krampus/issues/3/comments",
+    "events_url": "https://api.github.com/repos/maajidify/krampus/issues/3/events",
+    "html_url": "https://github.com/maajidify/krampus/issues/3",
+    "id": 7391749073,
+    "node_id": "I_kwDOWoEQjM8AAAABuJUj0Q",
+    "number": 3,
+    "title": "Add dark mode to the settings page",
+    "user": {
+      "login": "maajidify",
+      "id": 228894988,
+      "node_id": "U_kgDODaSpDA",
+      "avatar_url": "https://avatars.githubusercontent.com/u/228894988?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/maajidify",
+      "html_url": "https://github.com/maajidify",
+      "followers_url": "https://api.github.com/users/maajidify/followers",
+      "following_url": "https://api.github.com/users/maajidify/following{/other_user}",
+      "gists_url": "https://api.github.com/users/maajidify/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/maajidify/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/maajidify/subscriptions",
+      "organizations_url": "https://api.github.com/users/maajidify/orgs",
+      "repos_url": "https://api.github.com/users/maajidify/repos",
+      "events_url": "https://api.github.com/users/maajidify/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/maajidify/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "labels": [
+      {
+        "id": 13697187090,
+        "node_id": "LA_kwDOWoEQjM8AAAADMGp9Eg",
+        "url": "https://api.github.com/repos/maajidify/krampus/labels/enhancement",
+        "name": "enhancement",
+        "color": "a2eeef",
+        "default": true,
+        "description": "New feature or request",
+        "archived_at": null,
+        "archived_by": null
+      }
+    ],
+    "state": "open",
+    "locked": false,
+    "assignees": [
+
+    ],
+    "milestone": null,
+    "comments": 0,
+    "created_at": "2026-12-30T17:47:41Z",
+    "updated_at": "2026-12-30T17:47:41Z",
+    "closed_at": null,
+    "assignee": null,
+    "author_association": "OWNER",
+    "issue_field_values": [
+
+    ],
+    "type": null,
+    "status": {
+      "id": 2,
+      "name": "Backlog",
+      "category": "backlog"
+    },
+    "active_lock_reason": null,
+    "sub_issues_summary": {
+      "total": 0,
+      "completed": 0,
+      "percent_completed": 0
+    },
+    "issue_dependencies_summary": {
+      "blocked_by": 0,
+      "total_blocked_by": 0,
+      "blocking": 0,
+      "total_blocking": 0
+    },
+    "body": "The settings page is the only screen that ignores prefers-color-scheme. No rush.",
+    "closed_by": null,
+    "reactions": {
+      "url": "https://api.github.com/repos/maajidify/krampus/issues/3/reactions",
+      "total_count": 0,
+      "+1": 0,
+      "-1": 0,
+      "laugh": 0,
+      "hooray": 0,
+      "confused": 0,
+      "heart": 0,
+      "rocket": 0,
+      "eyes": 0
+    },
+    "timeline_url": "https://api.github.com/repos/maajidify/krampus/issues/3/timeline",
+    "performed_via_github_app": null,
+    "state_reason": null,
+    "pinned_comment": null
+  },
+  {
+    "url": "https://api.github.com/repos/maajidify/krampus/issues/2",
+    "repository_url": "https://api.github.com/repos/maajidify/krampus",
+    "labels_url": "https://api.github.com/repos/maajidify/krampus/issues/2/labels{/name}",
+    "comments_url": "https://api.github.com/repos/maajidify/krampus/issues/2/comments",
+    "events_url": "https://api.github.com/repos/maajidify/krampus/issues/2/events",
+    "html_url": "https://github.com/maajidify/krampus/issues/2",
+    "id": 7391748942,
+    "node_id": "I_kwDOWoEQjM8AAAABuJUjTg",
+    "number": 2,
+    "title": "Health check times out under load",
+    "user": {
+      "login": "maajidify",
+      "id": 228894988,
+      "node_id": "U_kgDODaSpDA",
+      "avatar_url": "https://avatars.githubusercontent.com/u/228894988?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/maajidify",
+      "html_url": "https://github.com/maajidify",
+      "followers_url": "https://api.github.com/users/maajidify/followers",
+      "following_url": "https://api.github.com/users/maajidify/following{/other_user}",
+      "gists_url": "https://api.github.com/users/maajidify/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/maajidify/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/maajidify/subscriptions",
+      "organizations_url": "https://api.github.com/users/maajidify/orgs",
+      "repos_url": "https://api.github.com/users/maajidify/repos",
+      "events_url": "https://api.github.com/users/maajidify/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/maajidify/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "labels": [
+      {
+        "id": 13697187026,
+        "node_id": "LA_kwDOWoEQjM8AAAADMGp80g",
+        "url": "https://api.github.com/repos/maajidify/krampus/labels/bug",
+        "name": "bug",
+        "color": "d73a4a",
+        "default": true,
+        "description": "Something isn't working",
+        "archived_at": null,
+        "archived_by": null
+      }
+    ],
+    "state": "open",
+    "locked": false,
+    "assignees": [
+
+    ],
+    "milestone": null,
+    "comments": 0,
+    "created_at": "2026-12-30T17:47:40Z",
+    "updated_at": "2026-12-30T17:47:40Z",
+    "closed_at": null,
+    "assignee": null,
+    "author_association": "OWNER",
+    "issue_field_values": [
+
+    ],
+    "type": null,
+    "status": {
+      "id": 2,
+      "name": "Backlog",
+      "category": "backlog"
+    },
+    "active_lock_reason": null,
+    "sub_issues_summary": {
+      "total": 0,
+      "completed": 0,
+      "percent_completed": 0
+    },
+    "issue_dependencies_summary": {
+      "blocked_by": 0,
+      "total_blocked_by": 0,
+      "blocking": 0,
+      "total_blocking": 0
+    },
+    "body": "200 concurrent requests push p99 to 8s. Steps to reproduce: start the server with the default pool size, then run 5000 requests at concurrency 200. Expected p99 under 200ms; actual 8s with 2 percent 503s. Version 1.4.2, Linux.",
+    "closed_by": null,
+    "reactions": {
+      "url": "https://api.github.com/repos/maajidify/krampus/issues/2/reactions",
+      "total_count": 0,
+      "+1": 0,
+      "-1": 0,
+      "laugh": 0,
+      "hooray": 0,
+      "confused": 0,
+      "heart": 0,
+      "rocket": 0,
+      "eyes": 0
+    },
+    "timeline_url": "https://api.github.com/repos/maajidify/krampus/issues/2/timeline",
+    "performed_via_github_app": null,
+    "state_reason": null,
+    "pinned_comment": null
+  }
+]

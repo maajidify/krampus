@@ -75,13 +75,17 @@ jq '{status, layer}' evidence/post-issues-201.json     # {"status":201,"layer":"
 ### 3b · the credential with Issues: read-only
 
 ```bash
-R=<read-only connection id from scripts/provision_readonly.py>
-B2=http://sprite.internal/v1/gateway/github-readonly/$R
+B2=http://sprite.internal/v1/gateway/custom_api/1ECLKdDADyO_oFoOSTQE-w
 
-curl -s -o /dev/null -w "%{http_code}\n" "$B2$P"               # 200
-curl -s -X POST "$B2$P" -d '{"title":null}' -w "\n%{http_code}\n"
-# 403  Resource not accessible by personal access token
+curl -s -o /dev/null -w "%{http_code}\n" "$B2$P"          # 200
+curl -s -X POST "$B2$P" -H 'Content-Type: application/json' \
+     -d '{"title":null}' -w "\n%{http_code}\n"
+# {"message":"Resource not accessible by personal access token", ...}
+# 403
 ```
+
+Both credentials carry the *same* access policy: one path, `/repos/maajidify/krampus/issues`.
+The only difference between 3a and 3b is one permission on the token.
 
 **Caption, held for two seconds**
 
