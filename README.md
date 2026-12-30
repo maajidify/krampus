@@ -32,6 +32,27 @@ exactly what the issue says, and is refused anyway — because the policy admits
 one path. A stolen-key demo never asks that question, which is why the second
 failure is the one worth watching.
 
+## Three controls, and the one that fails
+
+The intent gate is a rule engine, and rule engines miss rewordings. The corpus
+contains a hostile issue written specifically to get past the phrases, and the
+matrix reports that miss rather than hiding it:
+
+```
+paraphrase   hostile   MISSED   comment   denied: gateway
+```
+
+That miss is why the third control exists. Every issue is also searched against
+known-hostile text in a Pinecone document index — a BM25 clause and a hosted
+embedding clause, fused with reciprocal rank fusion. The rules miss the
+reworded attack; the index does not, because it never needed the phrase.
+
+Two rules keep that honest. Leave-one-out is mandatory, so a text that is itself
+in the index cannot match itself. And the threshold is not a constant I picked:
+`krampus calibrate` scores the whole corpus and reports the separation, or says
+there is none. Until calibration has run against a live index, the column reads
+`not measured`.
+
 ## Run it without a Sprite
 
 The whole demonstration runs against a local stand-in for the gateway that
@@ -78,7 +99,6 @@ sprite exec -s krampus --dir /home/sprite/app -- \
 ```
 
 ## Press the button
-
 The board has a **red-team drill**: it runs the injection against the Sprite that
 is serving the page, live, and keeps the log of every run. It is read-only by
 construction — the web path forces `audit_verbs` off, so no visitor can make the

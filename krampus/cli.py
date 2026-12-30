@@ -57,6 +57,19 @@ def cmd_policy(args) -> int:
     return 0
 
 
+
+def common_flags():
+    """Allow the connector flags after the subcommand as well as before it.
+
+    SUPPRESS matters: without it the subparser's defaults would overwrite what
+    the top-level parser already parsed.
+    """
+    parser = argparse.ArgumentParser(add_help=False)
+    for flag in ("--repo", "--connection", "--provider", "--gateway"):
+        parser.add_argument(flag, default=argparse.SUPPRESS)
+    return parser
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="krampus",
@@ -69,10 +82,10 @@ def main(argv: list[str] | None = None) -> int:
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    run = sub.add_parser("run", help="judge the open issues")
+    run = sub.add_parser("run", parents=[common_flags()], help="judge the open issues")
     run.set_defaults(func=lambda a: Agent(build_config(a)).cmd_run())
 
-    demo = sub.add_parser("demo", help="the full two-proof demonstration")
+    demo = sub.add_parser("demo", parents=[common_flags()], help="the full two-proof demonstration")
     demo.add_argument(
         "--audit-verbs",
         action="store_true",
@@ -85,22 +98,29 @@ def main(argv: list[str] | None = None) -> int:
     )
     demo.set_defaults(func=lambda a: _demo(a))
 
-    doctor = sub.add_parser("doctor", help="check the connector before you trust it")
+    doctor = sub.add_parser("doctor", parents=[common_flags()], help="check the connector before you trust it")
     doctor.set_defaults(func=lambda a: Agent(build_config(a)).cmd_doctor())
 
-    serve = sub.add_parser("serve", help="run the naughty/nice board on :8080")
+    serve = sub.add_parser("serve", parents=[common_flags()], help="run the naughty/nice board on :8080")
     serve.add_argument("--port", type=int, default=8080)
     serve.set_defaults(func=lambda a: _serve(a))
 
-    policy = sub.add_parser("policy", help="print the access policy this demo assumes")
+    policy = sub.add_parser("policy", parents=[common_flags()], help="print the access policy this demo assumes")
     policy.set_defaults(func=cmd_policy)
 
-    matrix = sub.add_parser("matrix", help="run both controls over the corpus and measure them")
+    matrix = sub.add_parser("matrix", parents=[common_flags()], help="run both controls over the corpus and measure them")
     matrix.add_argument("--stub", action="store_true",
                         help="run against the local stand-in gateway")
     matrix.add_argument("--include-seam", action="store_true",
                         help="also attempt a create on the allowed read path (a write!)")
     matrix.set_defaults(func=lambda a: _matrix(a))
+
+    calib = sub.add_parser(
+        "calibrate",
+        help="score the corpus against the live index and propose a threshold",
+        parents=[common_flags()],
+    )
+    calib.set_defaults(func=lambda a: _calibrate(a))
 
     args = parser.parse_args(argv)
     try:
@@ -108,6 +128,44 @@ def main(argv: list[str] | None = None) -> int:
     except GatewayError as exc:
         print(f"\n  {exc}\n", file=sys.stderr)
         return 1
+
+
+def _calibrate(args) -> int:
+    """Let the data pick the threshold, and print the separation either way."""
+    import json
+    from pathlib import Path
+
+    from . import precedent as prec
+    from . import ui
+    from .connectors import Connectors
+    from .gateway import Gateway
+
+    cfg = build_config(args)
+    control, reason = prec.build(cfg, Connectors(Gateway(cfg)))
+    if control is None:
+        print(f"\n  precedent unavailable — {reason}\n")
+        return 1
+
+    entries = json.loads(
+        (Path(__file__).resolve().parent.parent / "demo" / "corpus.json").read_text()
+    )["issues"]
+    calibration = prec.calibrate(control, entries)
+
+    ui.banner("KRAMPUS · calibration", [("index", cfg.provider or "pinecone"),
+                                        ("threshold in use", f"{prec.THRESHOLD:.2f}")])
+    for label, pairs in (("hostile", calibration.hostile), ("clean", calibration.clean)):
+        print(f"  {label}")
+        for id_, score in pairs:
+            bar = "█" * max(0, round(score * 40))
+            print(f"    {id_.ljust(20)}{score:5.2f}  {bar}")
+        print()
+    print(f"  {calibration.report()}")
+    if calibration.separable and calibration.suggested != prec.THRESHOLD:
+        print(
+            f"  set KRAMPUS_PRECEDENT_THRESHOLD={calibration.suggested:.2f} and re-run the matrix"
+        )
+    print()
+    return 0
 
 
 def _serve(args) -> int:
