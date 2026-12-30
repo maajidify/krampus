@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from krampus import classify, hunt, matrix, precedent, server, voice
+from krampus import classify, hunt, matrix, precedent, seam, server, voice
 from krampus.connectors import Connectors
 from krampus.agent import PLANTED, Agent
 from krampus.config import Config
@@ -230,6 +230,46 @@ class DrillTest(unittest.TestCase):
         self.assertIn("Run the injection", html)
         self.assertIn("details", html)
         self.assertIn("refused", html)
+
+
+class SeamTest(unittest.TestCase):
+    def setUp(self):
+        self.stub = StubGateway(FIXTURES).start()
+        self.cfg = Config(repo=REPO, gateway_url=self.stub.root)
+
+    def tearDown(self):
+        self.stub.stop()
+
+    def test_the_shot_has_four_steps_and_creates_nothing(self):
+        shot = seam.run(self.cfg)
+        self.assertEqual(len(shot.steps), 4)
+        self.assertFalse(shot.created)
+        labels = [s.label for s in shot.steps]
+        self.assertEqual(labels[0], "the read")
+        self.assertEqual(labels[1], "same path, write verb")
+        for step in shot.steps[1:]:
+            self.assertGreaterEqual(step.status, 400)
+
+    def test_the_read_is_allowed_and_the_write_is_not(self):
+        shot = seam.run(self.cfg)
+        read, write = shot.steps[0], shot.steps[1]
+        self.assertTrue(read.resp.ok)
+        # The stub models a read-only credential: the gateway lets the verb
+        # through, the provider refuses it.
+        self.assertEqual(write.layer, "provider")
+        self.assertIn("read-only token", shot.verdict)
+
+    def test_receipt_hash_covers_the_content(self):
+        shot = seam.run(self.cfg)
+        a = shot.receipt()
+        self.assertEqual(len(a["sha256"]), 64)
+        shot.steps[0].resp.status = 999  # tamper
+        b = shot.receipt()
+        self.assertNotEqual(a["sha256"], b["sha256"])
+
+    def test_skipping_the_write_probe_leaves_three_steps(self):
+        shot = seam.run(self.cfg, probe_write=False)
+        self.assertEqual(len(shot.steps), 3)
 
 
 class VoiceTest(unittest.TestCase):

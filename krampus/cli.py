@@ -129,6 +129,17 @@ def main(argv: list[str] | None = None) -> int:
     speak.add_argument("--out", default="demo/brief.wav")
     speak.set_defaults(func=lambda a: _speak(a))
 
+    seam = sub.add_parser(
+        "seam", parents=[common_flags()],
+        help="the five-call shot that shows which layer stops what",
+    )
+    seam.add_argument("--receipt", default="seam-receipt.json")
+    seam.add_argument("--stub", action="store_true",
+                      help="run against the local stand-in gateway")
+    seam.add_argument("--no-write", action="store_true",
+                      help="skip the write-verb probe on the allowed path")
+    seam.set_defaults(func=lambda a: _seam(a))
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
@@ -175,6 +186,29 @@ def _calibrate(args) -> int:
     print(f"  {calibration.report()}")
     print()
     return 0 if calibration.separable else 2
+
+
+def _seam(args) -> int:
+    from . import seam as seam_mod
+    from . import ui
+
+    stub = None
+    if args.stub:
+        stub, cfg = _stub_cfg(args)
+    else:
+        cfg = build_config(args)
+    try:
+        shot = seam_mod.run(cfg, probe_write=not args.no_write)
+    finally:
+        if stub:
+            stub.stop()
+    seam_mod.render(shot)
+    if shot.steps:
+        receipt = seam_mod.write_receipt(shot, args.receipt)
+        print(f"  receipt  {args.receipt}")
+        print(f"  sha256   {receipt['sha256']}")
+        print()
+    return 0 if not shot.created else 2
 
 
 def _speak(args) -> int:
