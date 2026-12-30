@@ -142,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
                       help="run against the local stand-in gateway")
     seam.add_argument("--no-write", action="store_true",
                       help="skip the write-verb probe on the allowed path")
+    seam.add_argument("--no-box", action="store_true",
+                      help="do not file the receipt to Box")
     seam.set_defaults(func=lambda a: _seam(a))
 
     args = parser.parse_args(argv)
@@ -211,6 +213,19 @@ def _seam(args) -> int:
         receipt = seam_mod.write_receipt(shot, args.receipt)
         print(f"  receipt  {args.receipt}")
         print(f"  sha256   {receipt['sha256']}")
+        if not args.no_box:
+            from . import box as box_mod
+            from .connectors import Connectors
+            from .gateway import Gateway
+
+            connectors = Connectors(Gateway(cfg))
+            try:
+                filed = box_mod.file_receipt(connectors, receipt)
+            except box_mod.BoxError as exc:
+                filed = None
+                print(f"  box      not filed: {str(exc)[:90]}")
+            if filed:
+                print(f"  box      file {filed['id']}  sha1 {str(filed['sha1'])[:12]}…")
         print()
     return 0 if not shot.created else 2
 

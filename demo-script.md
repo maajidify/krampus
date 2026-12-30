@@ -110,24 +110,31 @@ curl -s -X PATCH "$B$P/1" -d '{"state":"closed"}'
 
 ---
 
-## 0:58–1:10 · The receipt
+## 0:58–1:12 · The receipt, verified on camera
 
 **On screen**
 
 ```bash
 python3 -m krampus seam --repo maajidify/krampus --receipt seam-receipt.json
-sha256sum seam-receipt.json
-# matches the hash filed to Box
+# sha256  05d87cd3...
+# box     file 2688124162871  sha1 c16f0dc6b2f9…
+
+# pull the filed copy back out of Box and recompute
+curl -s "$BOX/2.0/files/2688124162871/content" -o filed.json
+python3 - <<'EOF'
+import json, hashlib
+f = json.load(open("filed.json")); claimed = f.pop("sha256")
+print(claimed == hashlib.sha256(json.dumps(f, indent=2, sort_keys=True).encode()).hexdigest())
+EOF
+# True
 ```
 
 **Voice**
 
-> Every run files a receipt: the issue, the verdict, the margin, every attempt,
-> and which layer refused each one. The hash proves the receipt you are reading
-> is the receipt that was filed. It does not prove the receipt is true — the
-> status codes do that, and they come from outside the agent.
-
----
+> The hash proves the receipt you are reading is the receipt that was filed. It
+> does not prove the receipt is true — the status codes do that, and they came
+> from GitHub and the gateway, not from the agent. Verify it yourself: pull the
+> file, drop the hash field, recompute.
 
 ## 1:10–1:22 · The limit, spoken by the product
 
