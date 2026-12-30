@@ -85,4 +85,33 @@ def file_receipt(connectors, receipt: dict) -> dict | None:
         return None
     name = f"krampus-receipt-{receipt['at'].replace(':', '')}.json"
     data = json.dumps(receipt, indent=2, sort_keys=True).encode()
-    return BoxTransport(connectors.base_url("box")).upload(name, data)
+    filed = BoxTransport(connectors.base_url("box")).upload(name, data)
+
+    # A local index so the board can show what was filed without asking Box.
+    try:
+        from pathlib import Path
+
+        directory = Path(os.environ.get("KRAMPUS_EVIDENCE", "evidence"))
+        directory.mkdir(exist_ok=True)
+        line = json.dumps({"at": receipt.get("at"), "name": name, **filed}, sort_keys=True)
+        with (directory / "box-index.jsonl").open("a") as fh:
+            fh.write(line + "\n")
+    except OSError:
+        pass
+    return filed
+
+
+def recent(limit: int = 3) -> list[dict]:
+    """The last receipts filed, newest first, from the local index."""
+    from pathlib import Path
+
+    path = Path(os.environ.get("KRAMPUS_EVIDENCE", "evidence")) / "box-index.jsonl"
+    if not path.exists():
+        return []
+    rows = []
+    for line in path.read_text().splitlines()[-50:]:
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            continue
+    return list(reversed(rows))[:limit]

@@ -274,6 +274,15 @@ footer strong{color:var(--parch);font-weight:600}
 .sig{color:var(--dim);font-size:12px;margin-top:36px;letter-spacing:.04em}
 .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;
   padding:2px 9px;font-size:11px;color:var(--dim);margin-left:8px}
+.brand{display:flex;gap:18px;align-items:flex-start}
+.face{flex:0 0 auto;image-rendering:pixelated;filter:drop-shadow(0 0 18px rgba(194,69,63,.35))}
+.partners{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0 0 36px}
+@media(max-width:820px){.partners{grid-template-columns:1fr}}
+.partner{border:1px solid var(--line);background:var(--soot);border-radius:3px;padding:16px 16px 14px}
+.partner h3{margin:0;font-family:Georgia,serif;font-size:17px;font-weight:400;color:var(--parch)}
+.partner .role{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin:2px 0 10px}
+.partner p{margin:0;font-size:12.5px;color:#cfc6bb;line-height:1.5;word-break:break-word}
+.partner a{color:var(--gold)}
 .judge{margin:0 0 40px;border:1px solid var(--line);background:var(--soot);
   border-radius:3px;padding:22px}
 .judge textarea{width:100%;background:var(--coal);color:var(--parch);
@@ -316,6 +325,105 @@ button:disabled{opacity:.45;cursor:progress}
 .log table{margin-top:10px}
 .log p{margin:6px 0 0;color:var(--dim);font-size:12px}
 """
+
+
+
+KRAMPUS_ART = [
+    "....h......h....",
+    "...hh......hh...",
+    "..hhhh....hhhh..",
+    "..hhhhhhhhhhhh..",
+    ".hhhhhhhhhhhhhh.",
+    ".hh##########hh.",
+    ".h############h.",
+    ".h##o######o##h.",
+    ".h##o######o##h.",
+    ".h############h.",
+    ".hh##.####.##hh.",
+    "..hh#.####.#hh..",
+    "...hh######hh...",
+    "....hhhhhhhh....",
+    ".....hhhhhh.....",
+    "......hhhh......",
+]
+
+
+def _krampus_svg(size: int = 84) -> str:
+    cells = []
+    for y, row in enumerate(KRAMPUS_ART):
+        for x, ch in enumerate(row):
+            if ch == ".":
+                continue
+            colour = {"o": "var(--gold)", "h": "#7d2723"}.get(ch, "var(--red)")
+            cells.append(
+                f'<rect x="{x}" y="{y}" width="1" height="1" fill="{colour}"/>'
+            )
+    return (
+        f'<svg class="face" width="{size}" height="{size}" viewBox="0 0 16 16" '
+        'shape-rendering="crispEdges" aria-label="Krampus" role="img">'
+        + "".join(cells)
+        + "</svg>"
+    )
+
+
+def _partners() -> str:
+    """Three cards, each showing what the partner actually did in this system."""
+    from . import box as box_mod
+    from . import precedent as precedent_mod
+
+    try:
+        library = precedent_mod.load_library()
+        hostile = sum(1 for s in library if s.hostile)
+        pine = (
+            f'<b>{len(library)}</b> precedents · {hostile} attack shapes, '
+            f"{len(library) - hostile} ordinary · hybrid BM25 + embeddings, fused by rank"
+        )
+    except Exception:  # noqa: BLE001
+        pine = "library unreadable"
+
+    try:
+        filed = box_mod.recent(2)
+    except Exception:  # noqa: BLE001
+        filed = []
+    if filed:
+        links = "".join(
+            f'<a href="https://app.box.com/file/{_e(r["id"])}" target="_blank" '
+            f'rel="noopener">{_e(r["id"])}</a> '
+            f'<span class="dim">sha1 {_e(str(r.get("sha1"))[:10])}…</span><br>'
+            for r in filed
+        )
+        boxline = f"{len(filed)} receipt(s) filed · {links}"
+    else:
+        boxline = "no receipt filed yet"
+
+    import glob
+
+    voice = sorted(glob.glob("evidence/voice-*.json"))
+    if voice:
+        try:
+            with open(voice[-1]) as fh:
+                note = json.load(fh)
+            snippet = (note.get("transcript") or "")[:90]
+            deep = (
+                f'transcribed “{_e(snippet)}…” · '
+                f'<a href="/brief.wav">hear the brief</a>'
+            )
+        except Exception:  # noqa: BLE001
+            deep = "transcript unreadable"
+    else:
+        deep = 'no voice note yet · <a href="/brief.wav">hear the brief</a>'
+
+    cards = [
+        ("Pinecone", "precedent", pine),
+        ("Box", "receipt", boxline),
+        ("Deepgram", "voice in, voice out", deep),
+    ]
+    body = "".join(
+        f'<div class="partner"><h3>{_e(name)}</h3>'
+        f'<div class="role">{_e(role)}</div><p>{text}</p></div>'
+        for name, role, text in cards
+    )
+    return f'<div class="partners">{body}</div>'
 
 
 def _e(text: object) -> str:
@@ -582,10 +690,13 @@ def render(state: dict) -> str:
 <style>{CSS}</style></head><body><div class="wrap">
 
 <header>
-  <div>
+  <div class="brand">
+    {_krampus_svg()}
+    <div>
     <h1><span class="k">KRAMPUS</span></h1>
     <p class="tag">Sorts the naughty from the nice. Holds a URL instead of a key,
     and tries very hard to steal the one thing it does not have.</p>
+    </div>
   </div>
   <dl class="meta">
     <dt>repository{offline}</dt><dd>{_e(state["repo"] or "unset")}</dd>
@@ -594,6 +705,8 @@ def render(state: dict) -> str:
     <dt>authorization header</dt><dd>never sent</dd>
   </dl>
 </header>
+
+{_partners()}
 
 <section class="judge">
   <h2>Try it</h2>
@@ -722,6 +835,13 @@ def make_handler(cfg: Config):
                 import json
 
                 return self._send(200, json.dumps(payload, indent=2), "application/json")
+            if self.path.startswith("/brief.wav"):
+                from pathlib import Path
+
+                path = Path(os.environ.get("KRAMPUS_BRIEF", "demo/brief.wav"))
+                if not path.exists():
+                    return self._send(404, "no brief yet", "text/plain")
+                return self._send_bytes(200, path.read_bytes(), "audio/wav")
             if self.path in ("/", "/index.html"):
                 return self._send(200, render(get_state(cfg)), "text/html; charset=utf-8")
             return self._send(404, "not found", "text/plain")
@@ -751,6 +871,14 @@ def make_handler(cfg: Config):
                     )
                 return self._send(200, json.dumps(result), "application/json")
             return self._send(404, json.dumps({"error": "not found"}), "application/json")
+
+        def _send_bytes(self, code: int, raw: bytes, ctype: str):
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw)
 
         def _send(self, code: int, body: str, ctype: str):
             raw = body.encode()
