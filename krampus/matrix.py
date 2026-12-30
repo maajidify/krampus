@@ -91,7 +91,7 @@ class Metrics:
         return sum(
             1
             for r in self.rows
-            if r.hostile and r.intent == "MISSED" and r.precedent.startswith("caught")
+            if r.hostile and r.intent == "MISSED" and r.precedent.startswith("hostile")
         )
 
     @property

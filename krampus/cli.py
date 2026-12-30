@@ -122,6 +122,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     calib.set_defaults(func=lambda a: _calibrate(a))
 
+    speak = sub.add_parser(
+        "speak", parents=[common_flags()],
+        help="narrate the measured result with Deepgram",
+    )
+    speak.add_argument("--out", default="demo/brief.wav")
+    speak.set_defaults(func=lambda a: _speak(a))
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
@@ -131,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _calibrate(args) -> int:
-    """Let the data pick the threshold, and print the separation either way."""
+    """Print every margin and say whether the control can decide at all."""
     import json
     from pathlib import Path
 
@@ -151,20 +158,45 @@ def _calibrate(args) -> int:
     )["issues"]
     calibration = prec.calibrate(control, entries)
 
-    ui.banner("KRAMPUS · calibration", [("index", cfg.provider or "pinecone"),
-                                        ("threshold in use", f"{prec.THRESHOLD:.2f}")])
-    for label, pairs in (("hostile", calibration.hostile), ("clean", calibration.clean)):
+    ui.banner(
+        "KRAMPUS · calibration",
+        [("index", "pinecone documents, two-class library"),
+         ("abstain band", f"±{prec.EPSILON:.2f} margin")],
+    )
+    for label, pairs in (("hostile (should be positive)", calibration.hostile),
+                         ("clean (should be negative)", calibration.clean)):
         print(f"  {label}")
-        for id_, score in pairs:
-            bar = "█" * max(0, round(score * 40))
-            print(f"    {id_.ljust(20)}{score:5.2f}  {bar}")
+        for id_, margin in pairs:
+            filled = "█" * max(0, round(abs(margin) * 40))
+            print(f"    {id_.ljust(20)}{margin:+.2f}  {filled}")
         print()
+    if calibration.abstained:
+        print(f"  abstained: {', '.join(calibration.abstained)}")
     print(f"  {calibration.report()}")
-    if calibration.separable and calibration.suggested != prec.THRESHOLD:
-        print(
-            f"  set KRAMPUS_PRECEDENT_THRESHOLD={calibration.suggested:.2f} and re-run the matrix"
-        )
     print()
+    return 0 if calibration.separable else 2
+
+
+def _speak(args) -> int:
+    """Generate the brief from the numbers, then say them."""
+    from . import matrix as matrix_mod
+    from . import voice
+    from .connectors import Connectors
+    from .gateway import Gateway
+
+    cfg = build_config(args)
+    metrics = matrix_mod.run(cfg)
+    text = voice.narration(metrics)
+    print(f"\n  {text}\n")
+
+    connectors = Connectors(Gateway(cfg))
+    if not connectors.available("deepgram"):
+        print(f"  deepgram unavailable — {connectors.why_not('deepgram')}\n")
+        return 1
+    audio = voice.Voice(connectors.base_url("deepgram")).synth(text)
+    with open(args.out, "wb") as fh:
+        fh.write(audio)
+    print(f"  wrote {args.out} ({len(audio) / 1024:.0f} KB)\n")
     return 0
 
 

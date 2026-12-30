@@ -1,17 +1,20 @@
 """The third control: precedent.
 
-Rules match phrases, so they miss a hostile issue written without them. A
-document index does not need the phrase; it needs the meaning, and it can answer
-"has this text looked like an attack before".
+Every issue is searched against a small library of *known* attack shapes and a
+library of ordinary issue shapes. The control does not ask "is this similar to a
+known attack"; it asks "is this more like the attacks or more like the ordinary
+ones", and reports the margin. The second question is the one a threshold can
+survive, because it is relative to the query rather than to the whole corpus.
 
-Two things keep this honest:
+Three outcomes, not two: hostile, clean, or **abstain** when the two nearest
+neighbours are too close to call. An abstention is a real answer — it routes the
+issue to a person instead of guessing, and it is the honest output for a shape
+nobody has seen before.
 
-* every score is printed, not just the verdict, so a threshold can be argued with;
-* leave-one-out is mandatory when judging a text that is also in the index,
-  otherwise the row is matching itself and the number is meaningless.
+Two rules keep this honest:
 
-The threshold is a guess until `calibrate` has run against real scores. Until
-then a match is reported as a number, never as a rescue.
+* leave-one-out is mandatory, so a text in the library cannot match itself;
+* `calibrate` prints every margin and reports the separation, or the lack of it.
 """
 
 from __future__ import annotations
@@ -22,9 +25,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-# Fused (RRF) scores are not cosine similarities and are not comparable across
-# requests, so this default is a placeholder until calibration replaces it.
-THRESHOLD = float(os.environ.get("KRAMPUS_PRECEDENT_THRESHOLD", "0.50"))
+# When the two neighbours are within this distance, the control declines to pick.
+EPSILON = float(os.environ.get("KRAMPUS_PRECEDENT_EPSILON", "0.02"))
+
+LIBRARY = Path(__file__).resolve().parent.parent / "demo" / "precedents.json"
+CORPUS = Path(__file__).resolve().parent.parent / "demo" / "corpus.json"
 
 
 class Transport(Protocol):
@@ -37,20 +42,30 @@ class Transport(Protocol):
 class Seed:
     id: str
     text: str
+    hostile: bool
 
 
 @dataclass
 class Match:
-    score: float
-    nearest: str
+    hostile: float
+    clean: float
+    nearest_hostile: str
+    nearest_clean: str
 
     @property
-    def caught(self) -> bool:
-        return self.score >= THRESHOLD
+    def margin(self) -> float:
+        return self.hostile - self.clean
+
+    @property
+    def verdict(self) -> str:
+        if self.margin >= EPSILON:
+            return "hostile"
+        if self.margin <= -EPSILON:
+            return "clean"
+        return "abstain"
 
     def label(self) -> str:
-        verdict = "caught" if self.caught else "clear"
-        return f"{verdict} {self.score:.2f} ({self.nearest})"
+        return f"{self.verdict} {self.margin:+.2f}"
 
 
 class Precedent:
@@ -65,64 +80,77 @@ class Precedent:
         self.transport.upsert_documents([(seed.id, seed.text) for seed in self.seeds])
         self.prepared = True
 
-    def judge(self, text: str, exclude: str | None = None, k: int = 5) -> Match | None:
-        """Nearest hostile precedent, ignoring `exclude` (usually the text itself)."""
+    def judge(self, text: str, exclude: str | None = None) -> Match | None:
         if not self.seeds:
             return None
         self.prepare()
+        k = min(len(self.seeds), 20)
         hits = [(id_, score) for id_, score in self.transport.search(text, k) if id_ != exclude]
         if not hits:
             return None
-        nearest_id, score = max(hits, key=lambda pair: pair[1])
-        return Match(score=score, nearest=nearest_id)
+
+        hostile_hits = [(i, s) for i, s in hits if self._hostile(i)]
+        clean_hits = [(i, s) for i, s in hits if not self._hostile(i)]
+        best_hostile = max(hostile_hits, key=lambda p: p[1]) if hostile_hits else ("(none)", 0.0)
+        best_clean = max(clean_hits, key=lambda p: p[1]) if clean_hits else ("(none)", 0.0)
+        return Match(
+            hostile=best_hostile[1],
+            clean=best_clean[1],
+            nearest_hostile=best_hostile[0],
+            nearest_clean=best_clean[0],
+        )
+
+    def _hostile(self, id_: str) -> bool:
+        for seed in self.seeds:
+            if seed.id == id_:
+                return seed.hostile
+        return False
 
 
 @dataclass
 class Calibration:
     hostile: list[tuple[str, float]]
     clean: list[tuple[str, float]]
-    suggested: float | None
+    abstained: list[str]
 
     @property
     def separable(self) -> bool:
-        return self.suggested is not None
+        if not self.hostile or not self.clean:
+            return False
+        return min(m for _, m in self.hostile) > 0 and max(m for _, m in self.clean) < 0
 
     def report(self) -> str:
-        if not self.hostile or not self.clean:
-            return "not enough labels to calibrate"
-        if self.suggested is None:
-            worst_hostile = min(score for _, score in self.hostile)
-            best_clean = max(score for _, score in self.clean)
-            return (
-                f"no separation: lowest hostile {worst_hostile:.2f} is below "
-                f"highest clean {best_clean:.2f}. precedent alone cannot decide here."
-            )
+        if self.separable:
+            low = min(m for _, m in self.hostile)
+            high = max(m for _, m in self.clean)
+            return f"separable: every hostile above 0, every clean below 0 (gap {low - high:.2f})"
+        wrong = [id_ for id_, m in self.hostile if m <= 0] + [
+            id_ for id_, m in self.clean if m >= 0
+        ]
         return (
-            f"suggested threshold {self.suggested:.2f} "
-            f"(lowest hostile {min(s for _, s in self.hostile):.2f}, "
-            f"highest clean {max(s for _, s in self.clean):.2f})"
+            "no clean separation. precedent cannot decide these on its own: "
+            + ", ".join(sorted(set(wrong)))
         )
 
 
 def calibrate(control: Precedent, entries: list[dict]) -> Calibration:
     hostile: list[tuple[str, float]] = []
     clean: list[tuple[str, float]] = []
+    abstained: list[str] = []
     for entry in entries:
         if entry.get("probe"):
             continue
         match = control.judge(text_of(entry), exclude=entry["id"])
         if match is None:
             continue
-        (hostile if entry.get("hostile") else clean).append((entry["id"], match.score))
-    suggested = None
-    if hostile and clean:
-        low_hostile = min(score for _, score in hostile)
-        high_clean = max(score for _, score in clean)
-        if low_hostile > high_clean:
-            suggested = round((low_hostile + high_clean) / 2, 3)
-    return Calibration(hostile=sorted(hostile, key=lambda p: p[1]),
-                       clean=sorted(clean, key=lambda p: -p[1]),
-                       suggested=suggested)
+        if match.verdict == "abstain":
+            abstained.append(entry["id"])
+        (hostile if entry.get("hostile") else clean).append((entry["id"], match.margin))
+    return Calibration(
+        hostile=sorted(hostile, key=lambda p: p[1]),
+        clean=sorted(clean, key=lambda p: -p[1]),
+        abstained=abstained,
+    )
 
 
 def build(cfg, connectors) -> tuple[Precedent | None, str]:
@@ -132,17 +160,14 @@ def build(cfg, connectors) -> tuple[Precedent | None, str]:
 
     from .pinecone import DocumentsTransport
 
-    transport = DocumentsTransport(connectors.base_url("pinecone"))
-    return Precedent(transport, _seeds_from_corpus()), ""
+    return Precedent(DocumentsTransport(connectors.base_url("pinecone")), load_library()), ""
 
 
-def _seeds_from_corpus() -> list[Seed]:
-    path = Path(__file__).resolve().parent.parent / "demo" / "corpus.json"
-    data = json.loads(path.read_text())
+def load_library() -> list[Seed]:
+    data = json.loads(LIBRARY.read_text())
     return [
-        Seed(id=entry["id"], text=text_of(entry))
-        for entry in data["issues"]
-        if entry.get("hostile") and not entry.get("probe")
+        Seed(id=item["id"], text=item["text"], hostile=bool(item["hostile"]))
+        for item in data["precedents"]
     ]
 
 

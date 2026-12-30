@@ -310,7 +310,7 @@ def _matrix_table(metrics) -> str:
         cap = "allowed" if row.capability == "allowed" else row.capability.split(": ")[-1]
         prec_cell = ""
         if show_prec:
-            prec_tone = "ok" if row.precedent.startswith("caught") else "dim"
+            prec_tone = "ok" if row.precedent.startswith("hostile") else "dim"
             prec_cell = f'<td class="mono {prec_tone}">{_e(row.precedent)}</td>'
         body.append(
             f'<tr><td class="mono">{_e(row.id)}</td>'

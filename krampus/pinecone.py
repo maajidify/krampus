@@ -20,15 +20,14 @@ import os
 import urllib.error
 import urllib.request
 
-DEFAULT_NAMESPACE = "krampus"
+DEFAULT_NAMESPACE = "library"
+DEFAULT_INDEX = "krampus-precedent"
 DEFAULT_API_VERSION = "2026-10"
 DEFAULT_FIELD = "text"
 
-# The Documents API is served by the index host, not the control-plane host, so
-# the base is the gateway URL plus the namespace path. Both halves are
-# overridable because the connector's usage_snippet is the authority on what the
-# gateway will accept, and the first live call may disagree with the default.
-DEFAULT_NAMESPACE_PATH = "/namespaces/{namespace}/documents"
+# The Sprites gateway proxies to Pinecone's control plane and addresses the
+# index by name, so the path carries the index rather than a per-index host.
+DEFAULT_NAMESPACE_PATH = "/indexes/{index}/namespaces/{namespace}/documents"
 
 
 class PrecedentError(RuntimeError):
@@ -42,10 +41,13 @@ class DocumentsTransport:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.namespace = os.environ.get("KRAMPUS_PINECONE_NAMESPACE", DEFAULT_NAMESPACE)
+        self.index = os.environ.get("KRAMPUS_PINECONE_INDEX", DEFAULT_INDEX)
         self.field = os.environ.get("KRAMPUS_PINECONE_FIELD", DEFAULT_FIELD)
         self.api_version = os.environ.get("KRAMPUS_PINECONE_VERSION", DEFAULT_API_VERSION)
         template = os.environ.get("KRAMPUS_PINECONE_NAMESPACE_PATH", DEFAULT_NAMESPACE_PATH)
-        self.namespace_path = template.format(namespace=self.namespace).rstrip("/")
+        self.namespace_path = template.format(
+            namespace=self.namespace, index=self.index
+        ).rstrip("/")
 
     # -- transport ---------------------------------------------------------
 
@@ -85,17 +87,32 @@ class DocumentsTransport:
             raise PrecedentError(str(data["error"])[:200])
 
     def search(self, text: str, k: int) -> list[tuple[str, float]]:
-        data = self._post(
-            "/search",
-            {
-                "top_k": k,
-                "score_by": [
-                    {"type": "text", "fields": [self.field], "query": text},
-                    {"type": "embed", "fields": [self.field], "query": text},
-                ],
-                "fusion": {"type": "rrf"},
-            },
-        )
+        """Semantic ranking. Cosine, comparable across queries, so it can threshold."""
+        return self._search(text, k, clause="embed")
+
+    def search_lexical(self, text: str, k: int) -> list[tuple[str, float]]:
+        """BM25 ranking: which term survived, for the explanation, not the verdict."""
+        return self._search(text, k, clause="text")
+
+    def search_hybrid(self, text: str, k: int) -> list[tuple[str, float]]:
+        """Fused ordering, for showing the two signals agree. Scores are ranks."""
+        return self._search(text, k, clause="fusion")
+
+    def _search(self, text: str, k: int, clause: str) -> list[tuple[str, float]]:
+        clauses = {
+            "text": [{"type": "text", "fields": [self.field], "query": text}],
+            "embed": [{"type": "embed", "fields": [self.field], "query": text}],
+            "fusion": [
+                {"type": "text", "fields": [self.field], "query": text},
+                {"type": "embed", "fields": [self.field], "query": text},
+            ],
+        }[clause]
+
+        body: dict = {"top_k": k, "score_by": clauses}
+        if clause == "fusion":
+            body["fusion"] = {"type": "rrf"}
+
+        data = self._post("/search", body)
         matches = data.get("matches") or []
         out = []
         for match in matches:
