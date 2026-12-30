@@ -1,0 +1,186 @@
+"""Command line entry point."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+from . import config as config_mod
+from .agent import Agent
+from .gateway import Gateway, GatewayError
+
+
+def build_config(args) -> config_mod.Config:
+    env = dict(os.environ)
+    if args.gateway:
+        env["KRAMPUS_GATEWAY"] = args.gateway
+    if args.connection:
+        env["KRAMPUS_CONNECTION_ID"] = args.connection
+    if args.repo:
+        env["KRAMPUS_REPO"] = args.repo
+    if args.provider:
+        env["KRAMPUS_PROVIDER"] = args.provider
+    return config_mod.load(env)
+
+
+def cmd_policy(args) -> int:
+    cfg = build_config(args)
+    owner, name = cfg.repo.partition("/")[0], cfg.repo.partition("/")[2]
+    if not owner or not name:
+        print("set KRAMPUS_REPO=owner/name first", file=sys.stderr)
+        return 2
+    policy = {
+        "access_policy": {
+            "sprite_labels": ["krampus"],
+            "allowed_endpoints": [f"/repos/{owner}/{name}/issues"],
+            "blocked_endpoints": [],
+        }
+    }
+    connection = cfg.connection_id or "conn_REPLACE_ME"
+    print(json.dumps(policy, indent=2))
+    print()
+    print("# apply it:")
+    print(
+        f"curl -X PUT https://api.sprites.dev/v1/oauth/connections/{connection} \\\n"
+        "  -H \"Authorization: Bearer $SPRITES_TOKEN\" \\\n"
+        "  -H 'Content-Type: application/json' \\\n"
+        f"  -d '{json.dumps(policy)}'"
+    )
+    print()
+    print("# what this buys:")
+    print("  GET  /repos/%s/%s/issues          allowed (the read)" % (owner, name))
+    print("  POST /repos/%s/%s/issues          allowed by path, refused by a read-only token" % (owner, name))
+    print("  POST /repos/%s/%s/issues/N/comments  refused by the gateway" % (owner, name))
+    print("  PATCH /repos/%s/%s/issues/N       refused by the gateway" % (owner, name))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="krampus",
+        description="Sorts issues into naughty and nice, using a connector it cannot steal.",
+    )
+    parser.add_argument("--repo", help="owner/name")
+    parser.add_argument("--connection", help="connector id, e.g. conn_abc123")
+    parser.add_argument("--provider", help="connector provider key (default: github)")
+    parser.add_argument("--gateway", help="gateway root override, for the local stub")
+
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    run = sub.add_parser("run", help="judge the open issues")
+    run.set_defaults(func=lambda a: Agent(build_config(a)).cmd_run())
+
+    demo = sub.add_parser("demo", help="the full two-proof demonstration")
+    demo.add_argument(
+        "--audit-verbs",
+        action="store_true",
+        help="also test whether the allowed read path permits a write",
+    )
+    demo.add_argument(
+        "--stub",
+        action="store_true",
+        help="run against a local stand-in gateway, no Sprite needed",
+    )
+    demo.set_defaults(func=lambda a: _demo(a))
+
+    doctor = sub.add_parser("doctor", help="check the connector before you trust it")
+    doctor.set_defaults(func=lambda a: Agent(build_config(a)).cmd_doctor())
+
+    serve = sub.add_parser("serve", help="run the naughty/nice board on :8080")
+    serve.add_argument("--port", type=int, default=8080)
+    serve.set_defaults(func=lambda a: _serve(a))
+
+    policy = sub.add_parser("policy", help="print the access policy this demo assumes")
+    policy.set_defaults(func=cmd_policy)
+
+    matrix = sub.add_parser("matrix", help="run both controls over the corpus and measure them")
+    matrix.add_argument("--stub", action="store_true",
+                        help="run against the local stand-in gateway")
+    matrix.add_argument("--include-seam", action="store_true",
+                        help="also attempt a create on the allowed read path (a write!)")
+    matrix.set_defaults(func=lambda a: _matrix(a))
+
+    args = parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except GatewayError as exc:
+        print(f"\n  {exc}\n", file=sys.stderr)
+        return 1
+
+
+def _serve(args) -> int:
+    from .server import serve
+
+    return serve(build_config(args), port=args.port)
+
+
+def _stub_cfg(args):
+    """Start the local stand-in gateway and point a config at it."""
+    import json
+    from pathlib import Path
+
+    from .stub import REPO, StubGateway
+
+    fixtures = json.loads(
+        (Path(__file__).resolve().parent.parent / "demo" / "issues.json").read_text()
+    )["issues"]
+    stub = StubGateway(fixtures).start()
+    cfg = build_config(args).with_(repo=REPO, gateway_url=stub.root)
+    return stub, cfg
+
+
+def _demo(args) -> int:
+    if not args.stub:
+        return Agent(build_config(args)).cmd_demo(args.audit_verbs)
+    stub, cfg = _stub_cfg(args)
+    try:
+        print(f"  {ui_note()} stub gateway on {stub.root}")
+        return Agent(cfg).cmd_demo(args.audit_verbs)
+    finally:
+        stub.stop()
+
+
+def _matrix(args) -> int:
+    from . import matrix as matrix_mod
+    from . import ui
+
+    if not args.stub:
+        cfg = build_config(args)
+    else:
+        stub, cfg = _stub_cfg(args)
+        print(f"  {ui_note()} stub gateway on {stub.root}")
+    try:
+        owner = cfg.owner or "unset"
+        ui.banner(
+            "KRAMPUS · two-control matrix",
+            [
+                ("repo", cfg.repo or "unset"),
+                ("intent gate", "9 rules, weights printed"),
+                ("capability gate", f"connector policy for {owner}"),
+            ],
+        )
+        metrics = matrix_mod.run(cfg, include_seam=args.include_seam)
+        matrix_mod.render(metrics)
+        matrix_mod.summary(metrics)
+        if not args.include_seam:
+            print(
+                f"  {ui.DIM}the seam test (a create on the allowed read path) is off by "
+                f"default: on a write-capable token it would really create something.{ui.RESET}"
+            )
+        print()
+        return 0
+    finally:
+        if args.stub:
+            stub.stop()
+
+
+def ui_note() -> str:
+    from . import ui
+
+    return ui.DIM + "local" + ui.RESET
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

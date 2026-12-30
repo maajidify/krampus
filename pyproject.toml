@@ -1,0 +1,12 @@
+[project]
+name = "krampus"
+version = "1.0.0"
+description = "Sorts issues into naughty and nice, using a connector it cannot steal."
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+krampus = "krampus.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["krampus*"]
