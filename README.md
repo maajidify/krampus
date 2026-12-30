@@ -1,5 +1,7 @@
 # Krampus
 
+**[Code](https://github.com/maajidify/krampus)** · **[Live board](https://krampus-b6vlw.sprites.app)** — paste any issue into the box and watch the three controls decide it.
+
 A personal agent that lives on a [Sprite](https://fly.io/sprites), reads the open
 issues on a repository through a Sprites **connector**, and sorts each one into
 naughty or nice.
