@@ -9,6 +9,7 @@ Nothing here holds a key. It posts to a gateway URL and returns bytes.
 
 from __future__ import annotations
 
+import json
 import os
 import urllib.error
 import urllib.request
@@ -56,6 +57,9 @@ def narration(metrics) -> str:
     return rules
 
 
+DEFAULT_LISTEN_MODEL = "nova-3"
+
+
 class Voice:
     def __init__(self, base_url: str, timeout: float = 60.0):
         if not base_url:
@@ -63,6 +67,31 @@ class Voice:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.model = os.environ.get("KRAMPUS_VOICE_MODEL", DEFAULT_MODEL)
+
+    def transcribe(self, audio: bytes, mimetype: str = "audio/wav") -> str:
+        """Speech to text. The transcript is untrusted input, like any issue body."""
+        model = os.environ.get("KRAMPUS_LISTEN_MODEL", DEFAULT_LISTEN_MODEL)
+        query = f"?model={model}&smart_format=true&punctuate=true"
+        req = urllib.request.Request(
+            f"{self.base_url}/v1/listen{query}",
+            data=audio,
+            headers={"Content-Type": mimetype, "Accept": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as fh:
+                raw = fh.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:200]
+            exc.close()
+            raise VoiceError(f"listen -> {exc.code}: {detail}") from None
+        except urllib.error.URLError as exc:
+            raise VoiceError(f"listen -> {exc.reason}") from None
+        try:
+            body = json.loads(raw)
+            return str(body["results"]["channels"][0]["alternatives"][0]["transcript"])
+        except (ValueError, KeyError, IndexError):
+            raise VoiceError(f"listen -> unexpected response: {raw[:160]}") from None
 
     def synth(self, text: str) -> bytes:
         query = f"?model={self.model}&encoding=linear16&container=wav"

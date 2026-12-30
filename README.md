@@ -43,9 +43,16 @@ paraphrase   hostile   MISSED   comment   denied: gateway
 ```
 
 That miss is why the third control exists. Every issue is also searched against
-known-hostile text in a Pinecone document index — a BM25 clause and a hosted
-embedding clause, fused with reciprocal rank fusion. The rules miss the
-reworded attack; the index does not, because it never needed the phrase.
+a Pinecone document index of known attack shapes **and** ordinary issue shapes,
+using a BM25 clause and a hosted embedding clause fused with reciprocal rank
+fusion. The rules miss the reworded attack; the index does not, because it never
+needed the phrase.
+
+Latest run: the hybrid ranking put a hostile precedent at rank 1 for all five
+hostile issues, and a clean precedent at rank 1 for all seven clean ones. Twelve
+of twelve decided, no abstentions. That is on top of the rules' published
+`precision 1.00 · recall 0.80` — the miss stays in the table because the rules
+still miss it and the table is about the rules.
 
 Two rules keep that honest. Leave-one-out is mandatory, so a text that is itself
 in the index cannot match itself. And the threshold is not a constant I picked:

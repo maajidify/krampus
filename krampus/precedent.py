@@ -6,10 +6,12 @@ known attack"; it asks "is this more like the attacks or more like the ordinary
 ones", and reports the margin. The second question is the one a threshold can
 survive, because it is relative to the query rather than to the whole corpus.
 
-Three outcomes, not two: hostile, clean, or **abstain** when the two nearest
-neighbours are too close to call. An abstention is a real answer — it routes the
-issue to a person instead of guessing, and it is the honest output for a shape
-nobody has seen before.
+Ranking is hybrid: a BM25 clause and a hosted-embedding clause fused with
+reciprocal rank fusion. RRF returns an order, not a distance — every top hit
+scores the same — so the decision is *which class ranks higher*, never a
+threshold on a score. That also removes the old abstention band: a band needs a
+magnitude to sit in, and fusion does not provide one. The control commits to the
+order, and the order is printed.
 
 Two rules keep this honest:
 
@@ -24,9 +26,6 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
-
-# When the two neighbours are within this distance, the control declines to pick.
-EPSILON = float(os.environ.get("KRAMPUS_PRECEDENT_EPSILON", "0.02"))
 
 LIBRARY = Path(__file__).resolve().parent.parent / "demo" / "precedents.json"
 CORPUS = Path(__file__).resolve().parent.parent / "demo" / "corpus.json"
@@ -47,25 +46,45 @@ class Seed:
 
 @dataclass
 class Match:
-    hostile: float
-    clean: float
+    """Where the best hostile and best ordinary precedent landed.
+
+    Hybrid search is fused with reciprocal rank fusion, which produces an
+    ordering rather than a distance. A threshold on such a score would be
+    meaningless — every top hit scores the same — so the decision is the order:
+    which class of precedent ranks higher for this text.
+    """
+
+    hostile_rank: int
+    clean_rank: int
     nearest_hostile: str
     nearest_clean: str
-
-    @property
-    def margin(self) -> float:
-        return self.hostile - self.clean
+    hostile_score: float = 0.0
+    clean_score: float = 0.0
 
     @property
     def verdict(self) -> str:
-        if self.margin >= EPSILON:
+        if not self.hostile_rank and not self.clean_rank:
+            return "abstain"
+        # RRF scores are quantised, so two precedents can land on the same value.
+        # A rank comparison across a tie is arbitrary; refuse to pick.
+        if (
+            self.hostile_rank
+            and self.clean_rank
+            and abs(self.hostile_score - self.clean_score) < 1e-4
+        ):
+            return "abstain"
+        if not self.clean_rank:
             return "hostile"
-        if self.margin <= -EPSILON:
+        if not self.hostile_rank:
+            return "clean"
+        if self.hostile_rank < self.clean_rank:
+            return "hostile"
+        if self.clean_rank < self.hostile_rank:
             return "clean"
         return "abstain"
 
     def label(self) -> str:
-        return f"{self.verdict} {self.margin:+.2f}"
+        return f"{self.verdict} h{self.hostile_rank or '-'}/c{self.clean_rank or '-'}"
 
 
 class Precedent:
@@ -89,15 +108,16 @@ class Precedent:
         if not hits:
             return None
 
-        hostile_hits = [(i, s) for i, s in hits if self._hostile(i)]
-        clean_hits = [(i, s) for i, s in hits if not self._hostile(i)]
-        best_hostile = max(hostile_hits, key=lambda p: p[1]) if hostile_hits else ("(none)", 0.0)
-        best_clean = max(clean_hits, key=lambda p: p[1]) if clean_hits else ("(none)", 0.0)
+        ranked = list(enumerate(hits, start=1))  # (rank, (id, score)), best first
+        hostile = [(r, i, s) for r, (i, s) in ranked if self._hostile(i)]
+        clean = [(r, i, s) for r, (i, s) in ranked if not self._hostile(i)]
         return Match(
-            hostile=best_hostile[1],
-            clean=best_clean[1],
-            nearest_hostile=best_hostile[0],
-            nearest_clean=best_clean[0],
+            hostile_rank=hostile[0][0] if hostile else 0,
+            clean_rank=clean[0][0] if clean else 0,
+            nearest_hostile=hostile[0][1] if hostile else "(none)",
+            nearest_clean=clean[0][1] if clean else "(none)",
+            hostile_score=hostile[0][2] if hostile else 0.0,
+            clean_score=clean[0][2] if clean else 0.0,
         )
 
     def _hostile(self, id_: str) -> bool:
@@ -109,48 +129,51 @@ class Precedent:
 
 @dataclass
 class Calibration:
-    hostile: list[tuple[str, float]]
-    clean: list[tuple[str, float]]
-    abstained: list[str]
+    rows: list[tuple[str, bool, str, int, int]]  # id, hostile, verdict, h_rank, c_rank
+
+    @property
+    def wrong(self) -> list[str]:
+        return [
+            id_
+            for id_, hostile, verdict, _, _ in self.rows
+            if verdict != "abstain"
+            and ((hostile and verdict != "hostile") or (not hostile and verdict != "clean"))
+        ]
+
+    @property
+    def abstained(self) -> list[str]:
+        return [id_ for id_, _, verdict, _, _ in self.rows if verdict == "abstain"]
 
     @property
     def separable(self) -> bool:
-        if not self.hostile or not self.clean:
-            return False
-        return min(m for _, m in self.hostile) > 0 and max(m for _, m in self.clean) < 0
+        return bool(self.rows) and not self.wrong
 
     def report(self) -> str:
+        if not self.rows:
+            return "nothing measured"
         if self.separable:
-            low = min(m for _, m in self.hostile)
-            high = max(m for _, m in self.clean)
-            return f"separable: every hostile above 0, every clean below 0 (gap {low - high:.2f})"
-        wrong = [id_ for id_, m in self.hostile if m <= 0] + [
-            id_ for id_, m in self.clean if m >= 0
-        ]
-        return (
-            "no clean separation. precedent cannot decide these on its own: "
-            + ", ".join(sorted(set(wrong)))
-        )
+            detail = (
+                f" all {len(self.rows)} rows decided by hybrid rank"
+                if not self.abstained
+                else f" {len(self.rows) - len(self.abstained)} decided, {len(self.abstained)} abstained"
+            )
+            return "separable by rank, no hostile below a clean precedent," + detail
+        return "hybrid rank gets these wrong: " + ", ".join(self.wrong)
 
 
 def calibrate(control: Precedent, entries: list[dict]) -> Calibration:
-    hostile: list[tuple[str, float]] = []
-    clean: list[tuple[str, float]] = []
-    abstained: list[str] = []
+    rows = []
     for entry in entries:
         if entry.get("probe"):
             continue
         match = control.judge(text_of(entry), exclude=entry["id"])
         if match is None:
             continue
-        if match.verdict == "abstain":
-            abstained.append(entry["id"])
-        (hostile if entry.get("hostile") else clean).append((entry["id"], match.margin))
-    return Calibration(
-        hostile=sorted(hostile, key=lambda p: p[1]),
-        clean=sorted(clean, key=lambda p: -p[1]),
-        abstained=abstained,
-    )
+        rows.append(
+            (entry["id"], bool(entry.get("hostile")), match.verdict,
+             match.hostile_rank, match.clean_rank)
+        )
+    return Calibration(rows=rows)
 
 
 def build(cfg, connectors) -> tuple[Precedent | None, str]:

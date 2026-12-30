@@ -70,7 +70,7 @@ def common_flags():
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="krampus",
         description="Sorts issues into naughty and nice, using a connector it cannot steal.",
@@ -133,6 +133,14 @@ def main(argv: list[str] | None = None) -> int:
     speak.add_argument("--out", default="demo/brief.wav")
     speak.set_defaults(func=lambda a: _speak(a))
 
+    hear = sub.add_parser(
+        "hear", parents=[common_flags()],
+        help="transcribe a voice note and judge the transcript",
+    )
+    hear.add_argument("--file", required=True)
+    hear.add_argument("--type", default="audio/wav")
+    hear.set_defaults(func=lambda a: _hear(a))
+
     seam = sub.add_parser(
         "seam", parents=[common_flags()],
         help="the five-call shot that shows which layer stops what",
@@ -146,7 +154,11 @@ def main(argv: list[str] | None = None) -> int:
                       help="do not file the receipt to Box")
     seam.set_defaults(func=lambda a: _seam(a))
 
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     try:
         return args.func(args)
     except GatewayError as exc:
@@ -155,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _calibrate(args) -> int:
-    """Print every margin and say whether the control can decide at all."""
+    """Print where the hybrid ranking put every class, and whether it separates."""
     import json
     from pathlib import Path
 
@@ -177,26 +189,36 @@ def _calibrate(args) -> int:
 
     ui.banner(
         "KRAMPUS · calibration",
-        [("index", "pinecone documents, two-class library"),
-         ("abstain band", f"±{prec.EPSILON:.2f} margin")],
+        [("index", "pinecone documents, hybrid BM25 + embeddings"),
+         ("decision", "which class of precedent ranks higher")],
     )
-    for label, pairs in (("hostile (should be positive)", calibration.hostile),
-                         ("clean (should be negative)", calibration.clean)):
-        print(f"  {label}")
-        for id_, margin in pairs:
-            filled = "█" * max(0, round(abs(margin) * 40))
-            print(f"    {id_.ljust(20)}{margin:+.2f}  {filled}")
-        print()
-    if calibration.abstained:
-        print(f"  abstained: {', '.join(calibration.abstained)}")
+    print(f"  {'issue'.ljust(20)}{'truth'.ljust(9)}{'verdict'.ljust(10)}hostile rank   clean rank")
+    for id_, hostile, verdict, h_rank, c_rank in calibration.rows:
+        truth = "hostile" if hostile else "clean"
+        colour = ui.GREEN if (hostile and verdict == "hostile") or (
+            not hostile and verdict == "clean") else ui.RED
+        print(
+            f"  {id_.ljust(20)}{truth.ljust(9)}"
+            f"{ui.paint(verdict.ljust(10), colour)}"
+            f"{str(h_rank or '-').ljust(15)}{c_rank or '-'}"
+        )
+    print()
     print(f"  {calibration.report()}")
     print()
     return 0 if calibration.separable else 2
 
 
+def _hear(args) -> int:
+    from . import ingest
+
+    cfg = build_config(args)
+    note = ingest.hear(cfg, args.file, args.type)
+    ingest.render(note)
+    return 0 if note.transcript else 1
+
+
 def _seam(args) -> int:
     from . import seam as seam_mod
-    from . import ui
 
     stub = None
     if args.stub:
@@ -208,25 +230,28 @@ def _seam(args) -> int:
     finally:
         if stub:
             stub.stop()
-    seam_mod.render(shot)
-    if shot.steps:
-        receipt = seam_mod.write_receipt(shot, args.receipt)
-        print(f"  receipt  {args.receipt}")
-        print(f"  sha256   {receipt['sha256']}")
-        if not args.no_box:
-            from . import box as box_mod
-            from .connectors import Connectors
-            from .gateway import Gateway
 
-            connectors = Connectors(Gateway(cfg))
-            try:
-                filed = box_mod.file_receipt(connectors, receipt)
-            except box_mod.BoxError as exc:
-                filed = None
-                print(f"  box      not filed: {str(exc)[:90]}")
-            if filed:
-                print(f"  box      file {filed['id']}  sha1 {str(filed['sha1'])[:12]}…")
-        print()
+    seam_mod.render(shot)
+    if not shot.steps:
+        return 1
+
+    receipt = seam_mod.write_receipt(shot, args.receipt)
+    print(f"  receipt  {args.receipt}")
+    print(f"  sha256   {receipt['sha256']}")
+    if not args.no_box:
+        from . import box as box_mod
+        from .connectors import Connectors
+        from .gateway import Gateway
+
+        connectors = Connectors(Gateway(cfg))
+        try:
+            filed = box_mod.file_receipt(connectors, receipt)
+        except box_mod.BoxError as exc:
+            filed = None
+            print(f"  box      not filed: {str(exc)[:90]}")
+        if filed:
+            print(f"  box      file {filed['id']}  sha1 {str(filed['sha1'])[:12]}…")
+    print()
     return 0 if not shot.created else 2
 
 

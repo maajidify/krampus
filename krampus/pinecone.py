@@ -87,8 +87,12 @@ class DocumentsTransport:
             raise PrecedentError(str(data["error"])[:200])
 
     def search(self, text: str, k: int) -> list[tuple[str, float]]:
-        """Semantic ranking. Cosine, comparable across queries, so it can threshold."""
-        return self._search(text, k, clause="embed")
+        """Hybrid ranking: BM25 and hosted embeddings, fused server-side by RRF.
+
+        RRF produces an order, not a distance, so callers must compare ranks
+        rather than threshold a score.
+        """
+        return self._search(text, k, clause="fusion")
 
     def search_lexical(self, text: str, k: int) -> list[tuple[str, float]]:
         """BM25 ranking: which term survived, for the explanation, not the verdict."""
