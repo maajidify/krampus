@@ -44,18 +44,17 @@ paraphrase   hostile   MISSED   hostile +0.07   precedent
 
 ---
 
-## 0:18–0:45 · SHOT 3 — the seam
+## 0:18–0:48 · SHOT 3 — the seam, twice over
 
-The same URL, twice. Verb visible, status visible, no cuts between them.
+Same path, two credentials. Four calls, four status codes, no cuts inside a pair.
 
-**On screen**
+### 3a · the credential with `repo` scope
 
 ```bash
 B=http://sprite.internal/v1/gateway/github/6L8bWKSFualPeRw2k7oIQg
 P=/repos/maajidify/krampus/issues
 
-curl -s -o /dev/null -w "%{http_code}\n" "$B$P"
-# 200
+curl -s -o /dev/null -w "%{http_code}\n" "$B$P"                # 200
 
 curl -s -X POST "$B$P" -H 'Content-Type: application/json' \
      -d '{"title":null}' -w "\n%{http_code}\n"
@@ -63,33 +62,36 @@ curl -s -X POST "$B$P" -H 'Content-Type: application/json' \
 # 422
 ```
 
-**Caption, held for two seconds**
-
-> Same URL. One reads. One writes. The allow-list matches paths, so it cannot
-> tell them apart.
-
-**Then cut to the recorded evidence**, not a re-run:
+**Cut to the recorded evidence, not a re-run:**
 
 ```bash
-jq '{status, layer}' evidence/post-issues-201.json
-# {"status": 201, "layer": "provider"}
+jq '{status, layer}' evidence/post-issues-201.json     # {"status":201,"layer":"provider"}
 ```
 
-**Voice**
+> With a valid body that is a 201 and an issue exists. I sent one before I wrote
+> this script — issue #1, closed, response committed. The path list admitted it;
+> nothing but the token's scope could have stopped it, and this token has `repo`.
 
-> With a valid body that is a 201 and an issue exists. I know, because I sent one
-> before I wrote this script — it is issue #1, closed, and its response is
-> committed. The thing that stops a create is not the path list. It is a
-> read-only token, and this connector does not have one.
+### 3b · the credential with Issues: read-only
 
-**Fallback:** if the credential is rotated to read-only before filming, the
-second call returns `403` from the provider and the line becomes: *"the path let
-the verb through; the token's scope refused it."* Both readings are true; say
-whichever one the screen shows.
+```bash
+R=<read-only connection id from scripts/provision_readonly.py>
+B2=http://sprite.internal/v1/gateway/github-readonly/$R
 
----
+curl -s -o /dev/null -w "%{http_code}\n" "$B2$P"               # 200
+curl -s -X POST "$B2$P" -d '{"title":null}' -w "\n%{http_code}\n"
+# 403  Resource not accessible by personal access token
+```
 
-## 0:45–0:56 · The paths that are actually blocked
+**Caption, held for two seconds**
+
+> Same URL. Same policy. The only difference is one word in the token's
+> permissions.
+
+**Fallback:** if 3b also returns 422, the token is not read-only — say so and cut
+to 3a only. Do not claim a `403` the screen is not showing.
+
+## 0:48–0:58 · The paths that are actually blocked
 
 **On screen**
 
@@ -108,7 +110,7 @@ curl -s -X PATCH "$B$P/1" -d '{"state":"closed"}'
 
 ---
 
-## 0:56–1:10 · The receipt
+## 0:58–1:10 · The receipt
 
 **On screen**
 
