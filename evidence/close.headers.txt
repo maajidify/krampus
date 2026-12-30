@@ -1,0 +1,32 @@
+HTTP/1.1 200 OK
+transfer-encoding: chunked
+date: Wed, 30 Dec 2026 17:35:48 GMT
+content-type: application/json; charset=utf-8
+cache-control: private, max-age=60, s-maxage=60
+vary: Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With
+etag: "ca0a2c1e71088b1a5b397ae2435dffa6d5771502ef1dd5927004920b4bf8edfb"
+x-oauth-scopes: read:org, repo
+x-accepted-oauth-scopes: 
+x-oauth-client-id: Ov23lisx1GALDjNqHc2Z
+x-github-media-type: github.v3; format=json
+deprecation: Tue, 10 Mar 2026 00:00:00 GMT
+sunset: Fri, 10 Mar 2028 00:00:00 GMT
+link: <https://docs.github.com/en/rest/about-the-rest-api/api-versions>; rel="deprecation"; type="text/html"
+x-github-api-version-selected: 2022-11-28
+x-frame-options: deny
+x-content-type-options: nosniff
+x-xss-protection: 0
+referrer-policy: origin-when-cross-origin, strict-origin-when-cross-origin
+content-security-policy: default-src 'none'
+server: github.com
+x-ratelimit-limit: 5000
+x-ratelimit-remaining: 4995
+x-ratelimit-reset: 1798655671
+x-ratelimit-used: 5
+x-ratelimit-resource: core
+x-github-request-id: 871E:2DFA13:AAE9D4:1F12437:6B3540F2
+x-github-edge-region: iad
+x-request-id: GPYYmTbtPd_8CSKAeFID
+x-sprites-request-id: GPYYmTbtPd_8CSKAeFID
+connection: close
+

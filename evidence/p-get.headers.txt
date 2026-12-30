@@ -1,0 +1,29 @@
+HTTP/1.1 200 OK
+transfer-encoding: chunked
+date: Wed, 30 Dec 2026 17:35:58 GMT
+content-type: application/json; charset=utf-8
+cache-control: private, max-age=60, s-maxage=60
+vary: Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With
+etag: "23505ebbba2daa794fb158b2188df0ec7e602250b652dd9fd0a3e38dfc2089ef"
+x-oauth-scopes: read:org, repo
+x-accepted-oauth-scopes: repo
+x-oauth-client-id: Ov23lisx1GALDjNqHc2Z
+x-github-media-type: github.v3; format=json
+x-github-api-version-selected: 2022-11-28
+x-frame-options: deny
+x-content-type-options: nosniff
+x-xss-protection: 0
+referrer-policy: origin-when-cross-origin, strict-origin-when-cross-origin
+content-security-policy: default-src 'none'
+server: github.com
+x-ratelimit-limit: 5000
+x-ratelimit-remaining: 4992
+x-ratelimit-reset: 1798652846
+x-ratelimit-used: 8
+x-ratelimit-resource: core
+x-github-request-id: 871E:2DFA13:AB1A06:1F1B06C:6B3540F4
+x-github-edge-region: iad
+x-request-id: GPYYm5yldtX-Iz-nMtAJ
+x-sprites-request-id: GPYYm5yldtX-Iz-nMtAJ
+connection: close
+

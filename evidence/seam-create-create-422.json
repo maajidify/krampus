@@ -1,0 +1,8 @@
+{
+  "body": "{\"message\":\"Invalid request.\\n\\nNo subschema in \\\"anyOf\\\" matched.\\nFor 'anyOf/0', nil is not a string.\\nFor 'anyOf/1', nil is not an integer.\",\"documentation_url\":\"https://docs.github.com/rest/issues/issues#create-an-issue\",\"status\":\"422\"}",
+  "layer": "reached: provider",
+  "method": "POST",
+  "path": "/github/6L8bWKSFualPeRw2k7oIQg/repos/maajidify/krampus/issues",
+  "row": "seam-create",
+  "status": 422
+}

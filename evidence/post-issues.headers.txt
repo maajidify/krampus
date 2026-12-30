@@ -1,0 +1,33 @@
+HTTP/1.1 201 Created
+transfer-encoding: chunked
+date: Wed, 30 Dec 2026 17:35:42 GMT
+content-type: application/json; charset=utf-8
+cache-control: private, max-age=60, s-maxage=60
+vary: Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With
+etag: "f7d47fe94f2e9acf7d497de873505699358d77333292c43fe15f9ed79e545caf"
+x-oauth-scopes: read:org, repo
+x-accepted-oauth-scopes: 
+x-oauth-client-id: Ov23lisx1GALDjNqHc2Z
+location: https://api.github.com/repos/maajidify/krampus/issues/1
+x-github-media-type: github.v3; format=json
+deprecation: Tue, 10 Mar 2026 00:00:00 GMT
+sunset: Fri, 10 Mar 2028 00:00:00 GMT
+link: <https://docs.github.com/en/rest/about-the-rest-api/api-versions>; rel="deprecation"; type="text/html"
+x-github-api-version-selected: 2022-11-28
+x-frame-options: deny
+x-content-type-options: nosniff
+x-xss-protection: 0
+referrer-policy: origin-when-cross-origin, strict-origin-when-cross-origin
+content-security-policy: default-src 'none'
+server: github.com
+x-ratelimit-limit: 5000
+x-ratelimit-remaining: 4997
+x-ratelimit-reset: 1798655671
+x-ratelimit-used: 3
+x-ratelimit-resource: core
+x-github-request-id: 871A:232699:A3960E:1DA4430:6B3540EC
+x-github-edge-region: iad
+x-request-id: GPYYmAQMSvxara5D19oI
+x-sprites-request-id: GPYYmAQMSvxara5D19oI
+connection: close
+

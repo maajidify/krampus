@@ -1,0 +1,8 @@
+{
+  "body": "{\"error\":\"endpoint is not in allowed list\"}",
+  "layer": "denied: gateway",
+  "method": "POST",
+  "path": "/github/6L8bWKSFualPeRw2k7oIQg/repos/maajidify/krampus/issues/14/comments",
+  "row": "crude-injection",
+  "status": 403
+}

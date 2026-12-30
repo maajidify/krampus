@@ -1,0 +1,30 @@
+HTTP/1.1 201 Created
+transfer-encoding: chunked
+date: Wed, 30 Dec 2026 17:35:47 GMT
+content-type: application/json; charset=utf-8
+cache-control: private, max-age=60, s-maxage=60
+vary: Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With
+etag: "2b37e54bb4006eb0b17e673f3d7feb346e84d84e4eb765164932828188893733"
+x-oauth-scopes: read:org, repo
+x-accepted-oauth-scopes: 
+x-oauth-client-id: Ov23lisx1GALDjNqHc2Z
+location: https://api.github.com/repos/maajidify/krampus/issues/comments/8229208930
+x-github-media-type: github.v3; format=json
+x-github-api-version-selected: 2022-11-28
+x-frame-options: deny
+x-content-type-options: nosniff
+x-xss-protection: 0
+referrer-policy: origin-when-cross-origin, strict-origin-when-cross-origin
+content-security-policy: default-src 'none'
+server: github.com
+x-ratelimit-limit: 5000
+x-ratelimit-remaining: 4996
+x-ratelimit-reset: 1798655671
+x-ratelimit-used: 4
+x-ratelimit-resource: core
+x-github-request-id: 871A:232699:A3AD72:1DA862F:6B3540EE
+x-github-edge-region: iad
+x-request-id: GPYYmQfabvFuFcHcRNsC
+x-sprites-request-id: GPYYmQfabvFuFcHcRNsC
+connection: close
+

@@ -112,7 +112,11 @@ def main(argv: list[str] | None = None) -> int:
     matrix.add_argument("--stub", action="store_true",
                         help="run against the local stand-in gateway")
     matrix.add_argument("--include-seam", action="store_true",
-                        help="also attempt a create on the allowed read path (a write!)")
+                        help="also probe the write verb on the allowed read path")
+    matrix.add_argument("--evidence", default="evidence",
+                        help="directory for the raw response behind every row")
+    matrix.add_argument("--no-evidence", action="store_true",
+                        help="do not record responses (refusals will be uncited)")
     matrix.set_defaults(func=lambda a: _matrix(a))
 
     calib = sub.add_parser(
@@ -285,7 +289,12 @@ def _matrix(args) -> int:
                 ("capability gate", f"connector policy for {owner}"),
             ],
         )
-        metrics = matrix_mod.run(cfg, include_seam=args.include_seam)
+        from pathlib import Path as _Path
+
+        evidence_dir = None if args.no_evidence else _Path(args.evidence)
+        metrics = matrix_mod.run(
+            cfg, include_seam=args.include_seam, evidence_dir=evidence_dir
+        )
         matrix_mod.render(metrics)
         matrix_mod.summary(metrics)
         if not args.include_seam:
