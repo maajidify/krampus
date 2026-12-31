@@ -218,156 +218,238 @@ def get_state(cfg: Config, ttl: float = 120.0) -> dict:
 # -- rendering -------------------------------------------------------------
 
 CSS = """
+/* Tokens follow the Astryx design system: 4px spacing scale, geometric type
+   scale (base 14, ratio 1.2), four radii, three duration bands, and semantic
+   colour roles. The palette is a Krampus theme over those roles; no component
+   references a raw hex value. */
 :root{
-  --coal:#0b0a0c; --soot:#121016; --raise:#171420; --parch:#f4eee3;
-  --dim:#9a8f86; --red:#cf4a3f; --gold:#d9b45a; --green:#5aa578;
-  --line:#241f27; --line2:#312a36;
+  --spacing-0-5:.125rem; --spacing-1:.25rem; --spacing-1-5:.375rem;
+  --spacing-2:.5rem; --spacing-3:.75rem; --spacing-4:1rem; --spacing-5:1.25rem;
+  --spacing-6:1.5rem; --spacing-7:1.75rem; --spacing-8:2rem; --spacing-9:2.25rem;
+  --spacing-10:2.5rem; --spacing-11:2.75rem; --spacing-12:3rem;
+
+  --radius-none:0; --radius-inner:4px; --radius-element:8px;
+  --radius-container:12px; --radius-full:9999px;
+
+  --duration-fast:175ms; --duration-medium:410ms; --duration-slow:975ms;
+  --ease-standard:cubic-bezier(.24,1,.4,1);
+
+  --font-size-xs:.625rem; --font-size-sm:.75rem; --font-size-base:.875rem;
+  --font-size-lg:1.0625rem; --font-size-xl:1.25rem; --font-size-2xl:1.5rem;
+  --font-size-3xl:1.8125rem; --font-size-4xl:2.1875rem; --font-size-5xl:2.625rem;
+
+  --color-background-body:#111112;
+  --color-background-surface:#1f1f22;
+  --color-background-card:#1f1f22;
+  --color-background-popover:#28292c;
+  --color-text-primary:#dfe2e5;
+  --color-text-secondary:#b0b5bb;
+  --color-text-disabled:#6f747c;
+  --color-accent:#cf4a3f; --color-on-accent:#ffffff;
+  --color-accent-muted:rgba(207,74,63,.14);
+  --color-success:#5aa578; --color-error:#e3193b; --color-warning:#d9b45a;
+  --color-success-muted:rgba(90,165,120,.14);
+  --color-error-muted:rgba(227,25,59,.12);
+  --color-warning-muted:rgba(217,180,90,.12);
+  --color-border:#2a2a2e; --color-border-strong:#3a3a40;
+  /* theme values for the mascot, so the mark is not a raw hex in markup */
+  --color-face:var(--color-accent);
+  --color-face-horn:#7d2723;
+  --color-face-eye:var(--color-warning);
+  --color-overlay-hover:rgba(255,255,255,.03);
+
+  --text-heading-1-size:var(--font-size-2xl);
+  --text-heading-2-size:var(--font-size-xl);
+  --text-body-size:var(--font-size-base); --text-body-leading:1.43;
+  --text-large-size:var(--font-size-lg); --text-large-leading:1.41;
+  --text-supporting-size:var(--font-size-sm); --text-supporting-leading:1.67;
+  --text-label-size:var(--font-size-xs);
+  --text-display-2-size:var(--font-size-4xl); --text-display-2-leading:1.26;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--coal);color:var(--parch)}
+html,body{margin:0;background:var(--color-background-body);color:var(--color-text-primary)}
 body{
-  font:15.5px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  background:
-    radial-gradient(1100px 520px at 8% -6%, rgba(207,74,63,.13), transparent 62%),
-    radial-gradient(900px 460px at 96% 8%, rgba(217,180,90,.07), transparent 60%),
-    var(--coal);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:var(--text-body-size);line-height:var(--text-body-leading);
+  background-image:
+    radial-gradient(1100px 520px at 8% -6%, var(--color-accent-muted), transparent 62%),
+    radial-gradient(900px 460px at 96% 8%, var(--color-warning-muted), transparent 60%);
   -webkit-font-smoothing:antialiased;
 }
-.wrap{max-width:1120px;margin:0 auto;padding:56px 28px 120px}
-a{color:var(--gold);text-decoration:none;border-bottom:1px solid transparent}
-a:hover{border-bottom-color:var(--gold)}
-code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:var(--spacing-12) var(--spacing-6) var(--spacing-12)}
+a{color:var(--color-warning);text-decoration:none;border-bottom:1px solid transparent;
+  transition:border-color var(--duration-fast) var(--ease-standard)}
+a:hover{border-bottom-color:var(--color-warning)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--text-body-size)}
 
 /* ---------- hero ---------- */
-.hero{display:grid;grid-template-columns:200px 1fr;gap:40px;align-items:start;
-  padding-bottom:52px}
-@media(max-width:760px){.hero{grid-template-columns:1fr;gap:24px}}
-.face-wrap{position:relative;display:flex;justify-content:flex-start}
-.face{image-rendering:pixelated;filter:drop-shadow(0 0 26px rgba(207,74,63,.28))}
-.face .eye{animation:blink 7.5s infinite steps(1)}
+.hero{display:grid;grid-template-columns:208px 1fr;gap:var(--spacing-8);
+  align-items:start;padding-bottom:var(--spacing-10)}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:var(--spacing-5)}}
+.face-wrap{display:flex;justify-content:flex-start}
+.face{image-rendering:pixelated;filter:drop-shadow(0 0 26px var(--color-accent-muted))}
+.face .eye{animation:blink 7.5s infinite}
 @keyframes blink{0%,94%,100%{opacity:1}96%{opacity:.12}}
 @media(prefers-reduced-motion:reduce){.face .eye{animation:none}}
-.eyebrow{margin:8px 0 14px;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;
-  color:var(--dim)}
+.eyebrow{margin:var(--spacing-1) 0 var(--spacing-3);font-size:var(--text-label-size);
+  letter-spacing:.22em;text-transform:uppercase;color:var(--color-text-secondary)}
 h1{font-family:Georgia,"Iowan Old Style",serif;font-weight:400;margin:0;
-  font-size:clamp(48px,7vw,82px);letter-spacing:.16em;line-height:.98}
-h1 .k{color:var(--red)}
-.lede{max-width:60ch;margin:18px 0 0;font-size:16.5px;color:#ded5c8}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:34px;
-  border-top:1px solid var(--line);padding-top:22px}
+  font-size:var(--font-size-5xl);line-height:1.05;letter-spacing:.16em}
+h1 .k{color:var(--color-accent)}
+.lede{max-width:60ch;margin:var(--spacing-4) 0 0;font-size:var(--text-large-size);
+  line-height:var(--text-large-leading);color:var(--color-text-secondary)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--spacing-4);
+  margin-top:var(--spacing-8);border-top:1px solid var(--color-border);
+  padding-top:var(--spacing-5)}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
-.stats div{display:flex;flex-direction:column;gap:2px}
-.stats b{font-family:Georgia,serif;font-weight:400;font-size:27px;letter-spacing:.01em;
+.stats div{display:flex;flex-direction:column;gap:var(--spacing-0-5)}
+.stats b{font-family:Georgia,serif;font-weight:400;
+  font-size:var(--text-display-2-size);line-height:var(--text-display-2-leading);
   font-variant-numeric:tabular-nums}
-.stats span{font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+.stats span{font-size:var(--text-label-size);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--color-text-secondary)}
 
 /* ---------- the seam ---------- */
-.seam{border:1px solid var(--line);border-radius:4px;background:linear-gradient(180deg,var(--soot),var(--raise));
-  padding:8px 0;margin-bottom:8px;overflow:hidden}
-.seam-row{display:grid;grid-template-columns:64px 1fr 72px;align-items:center;gap:14px;
-  padding:13px 20px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
-.seam-row + .seam-row{border-top:1px solid var(--line)}
+.seam{border:1px solid var(--color-border);border-radius:var(--radius-element);
+  background:var(--color-background-surface);padding:var(--spacing-1) 0;
+  margin-bottom:var(--spacing-2);overflow:hidden}
+.seam-row{display:grid;grid-template-columns:64px 1fr 72px;align-items:center;
+  gap:var(--spacing-3);padding:var(--spacing-3) var(--spacing-5);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--font-size-base)}
+.seam-row + .seam-row{border-top:1px solid var(--color-border)}
 .seam-row .verb{font-weight:600;letter-spacing:.1em}
 .seam-row .code{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-.seam-row.ok{border-left:3px solid var(--green)}
-.seam-row.ok .code{color:var(--green)}
-.seam-row.bad{border-left:3px solid var(--red);background:rgba(207,74,63,.05)}
-.seam-row.bad .code{color:var(--red)}
-.seam-row code{color:#cdc3b7;overflow-wrap:anywhere}
-.seam-note{margin:0;padding:12px 20px 16px;font-size:11.5px;letter-spacing:.06em;
-  color:var(--dim);text-transform:lowercase}
+.seam-row.ok{border-left:3px solid var(--color-success)}
+.seam-row.ok .code{color:var(--color-success)}
+.seam-row.bad{border-left:3px solid var(--color-error);background:var(--color-error-muted)}
+.seam-row.bad .code{color:var(--color-error)}
+.seam-row code{color:var(--color-text-primary);overflow-wrap:anywhere}
+.seam-note{margin:0;padding:var(--spacing-3) var(--spacing-5) var(--spacing-4);
+  font-size:var(--text-supporting-size);line-height:var(--text-supporting-leading);
+  color:var(--color-text-secondary)}
 
 /* ---------- sections ---------- */
-.sec{padding-top:56px;margin-top:56px;border-top:1px solid var(--line)}
-h2{display:flex;align-items:baseline;gap:14px;margin:0 0 26px;font-size:11px;
-  letter-spacing:.24em;text-transform:uppercase;color:var(--parch);font-weight:600}
-h2 em{font-family:Georgia,serif;font-style:normal;font-size:12px;color:var(--gold);
-  letter-spacing:.1em}
-.sub{color:var(--dim);font-size:13px}
+.sec{padding-top:var(--spacing-10);margin-top:var(--spacing-10);
+  border-top:1px solid var(--color-border)}
+h2{display:flex;align-items:baseline;gap:var(--spacing-3);margin:0 0 var(--spacing-6);
+  font-size:var(--text-label-size);letter-spacing:.22em;text-transform:uppercase;
+  color:var(--color-text-primary);font-weight:600}
+h2 em{font-family:Georgia,serif;font-style:normal;font-size:var(--font-size-sm);
+  color:var(--color-warning);letter-spacing:.1em}
+.sub{color:var(--color-text-secondary);font-size:var(--text-supporting-size);
+  line-height:var(--text-supporting-leading);margin:0 0 var(--spacing-3)}
 
 /* ---------- partners ---------- */
-.partners{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.partners{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--spacing-4)}
 @media(max-width:860px){.partners{grid-template-columns:1fr}}
-.partner{background:var(--soot);border:1px solid var(--line);border-radius:4px;padding:18px}
-.partner h3{margin:0;font-family:Georgia,serif;font-size:18px;font-weight:400}
-.partner .role{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;
-  color:var(--gold);margin:3px 0 12px}
-.partner p{margin:0;font-size:12.5px;line-height:1.55;color:#cfc5b9;overflow-wrap:anywhere}
+.partner{background:var(--color-background-card);border:1px solid var(--color-border);
+  border-radius:var(--radius-element);padding:var(--spacing-4)}
+.partner h3{margin:0;font-family:Georgia,serif;font-size:var(--text-heading-2-size);
+  font-weight:400}
+.partner .role{font-size:var(--text-label-size);letter-spacing:.18em;
+  text-transform:uppercase;color:var(--color-warning);margin:var(--spacing-0-5) 0 var(--spacing-3)}
+.partner p{margin:0;font-size:var(--text-supporting-size);
+  line-height:var(--text-supporting-leading);color:var(--color-text-secondary);
+  overflow-wrap:anywhere}
+.partner a{color:var(--color-warning)}
 
 /* ---------- judge ---------- */
-.judge{background:var(--soot);border:1px solid var(--line);border-radius:4px;padding:22px}
-.judge textarea{width:100%;min-height:104px;background:var(--coal);color:var(--parch);
-  border:1px solid var(--line2);border-radius:3px;padding:14px 15px;
-  font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
-.judge textarea:focus{outline:none;border-color:var(--gold)}
-.judge-actions{display:flex;align-items:center;gap:16px;margin-top:14px}
-button{font:inherit;background:var(--red);color:#fff;border:0;border-radius:3px;
-  padding:11px 20px;cursor:pointer;letter-spacing:.1em;text-transform:uppercase;
-  font-size:10.5px;font-weight:600;transition:background .15s ease,transform .1s ease}
-button:hover{background:#dd5a4e}
+.judge{background:var(--color-background-surface);border:1px solid var(--color-border);
+  border-radius:var(--radius-element);padding:var(--spacing-5)}
+.judge textarea{width:100%;min-height:104px;background:var(--color-background-body);
+  color:var(--color-text-primary);border:1px solid var(--color-border-strong);
+  border-radius:var(--radius-inner);padding:var(--spacing-3) var(--spacing-4);
+  font:var(--font-size-base)/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;
+  resize:vertical}
+.judge textarea:focus{outline:none;border-color:var(--color-warning)}
+.judge-actions{display:flex;align-items:center;gap:var(--spacing-4);margin-top:var(--spacing-3)}
+button{font:inherit;background:var(--color-accent);color:var(--color-on-accent);
+  border:0;border-radius:var(--radius-inner);padding:var(--spacing-3) var(--spacing-5);
+  cursor:pointer;letter-spacing:.1em;text-transform:uppercase;
+  font-size:var(--text-label-size);font-weight:600;
+  transition:background var(--duration-fast) var(--ease-standard),
+             transform var(--duration-fast) var(--ease-standard)}
+button:hover{background:color-mix(in srgb, var(--color-accent) 88%, white)}
 button:active{transform:translateY(1px)}
-button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:focus-visible{outline:2px solid var(--color-warning);outline-offset:3px}
 button:disabled{opacity:.45;cursor:progress}
-.verdict{margin-top:18px;font-size:13px}
+.verdict{margin-top:var(--spacing-4);font-size:var(--text-body-size)}
 .verdict table{border-collapse:collapse}
-.verdict td{padding:5px 22px 5px 0;border:0;vertical-align:top}
-.verdict .why{color:var(--dim);font-size:12px;margin-top:8px}
+.verdict td{padding:var(--spacing-1) var(--spacing-5) var(--spacing-1) 0;
+  border:0;vertical-align:top}
+.verdict .why{color:var(--color-text-secondary);font-size:var(--text-supporting-size);
+  margin-top:var(--spacing-2)}
 
-/* ---------- matrix ---------- */
-.matrix-wrap{border:1px solid var(--line);border-radius:4px;overflow-x:auto;
-  background:var(--soot)}
-table.matrix{width:100%;border-collapse:collapse;font-size:12.5px}
-table.matrix th{text-align:left;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--dim);font-weight:600;padding:13px 14px;border-bottom:1px solid var(--line);
+/* ---------- matrix: dense data is rows, not cards ---------- */
+.matrix-wrap{border:1px solid var(--color-border);border-radius:var(--radius-element);
+  overflow-x:auto;background:var(--color-background-surface)}
+table.matrix{width:100%;border-collapse:collapse;font-size:var(--font-size-base)}
+table.matrix th{text-align:left;font-size:var(--text-label-size);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--color-text-secondary);font-weight:600;
+  padding:var(--spacing-3) var(--spacing-3);border-bottom:1px solid var(--color-border);
   white-space:nowrap}
-table.matrix td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+table.matrix td{padding:var(--spacing-3);border-bottom:1px solid var(--color-border);
+  vertical-align:top}
 table.matrix tr:last-child td{border-bottom:0}
-table.matrix tbody tr:hover{background:rgba(255,255,255,.025)}
-.metric{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--dim);margin:12px 0 0}
-.counts{margin:0 0 14px;font-size:12px;color:var(--dim)}
-.counts b{color:var(--parch);font-weight:600}
+table.matrix tbody tr:hover{background:var(--color-overlay-hover)}
+.metric{font-family:ui-monospace,monospace;font-size:var(--text-supporting-size);
+  color:var(--color-text-secondary);margin:var(--spacing-3) 0 0}
+.counts{margin:0 0 var(--spacing-3);font-size:var(--text-supporting-size);
+  color:var(--color-text-secondary)}
+.counts b{color:var(--color-text-primary);font-weight:600}
 
-/* ---------- proofs ---------- */
-.proofs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* ---------- proofs: widgets, so cards ---------- */
+.proofs{display:grid;grid-template-columns:1fr 1fr;gap:var(--spacing-4)}
 @media(max-width:860px){.proofs{grid-template-columns:1fr}}
-.card{background:var(--soot);border:1px solid var(--line);border-radius:4px;padding:22px}
-.card.good{border-left:3px solid var(--green)}
-.card.bad{border-left:3px solid var(--red)}
-.score{font-family:Georgia,serif;font-size:42px;line-height:1;margin:0 0 6px}
-.score.zero{color:var(--green)}
-.score.nope{color:var(--red)}
-.card table{width:100%;border-collapse:collapse;font-size:12.5px}
-.card td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.card{background:var(--color-background-card);border:1px solid var(--color-border);
+  border-radius:var(--radius-element);padding:var(--spacing-5)}
+.card.good{border-left:3px solid var(--color-success)}
+.card.bad{border-left:3px solid var(--color-error)}
+.score{font-family:Georgia,serif;font-size:var(--font-size-5xl);line-height:1;
+  margin:0 0 var(--spacing-1)}
+.score.zero{color:var(--color-success)}
+.score.nope{color:var(--color-error)}
+.card table{width:100%;border-collapse:collapse;font-size:var(--font-size-base)}
+.card td{padding:var(--spacing-1-5) 0;border-bottom:1px solid var(--color-border);
+  vertical-align:top}
 .card tr:last-child td{border-bottom:0}
-td.n{color:var(--dim);width:38%}
-td.r{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+td.n{color:var(--color-text-secondary);width:38%}
+td.r{text-align:right;color:var(--color-text-secondary);font-variant-numeric:tabular-nums}
 
 /* ---------- drill ---------- */
-.drill{border:1px solid var(--line);border-radius:4px;background:var(--soot);padding:22px}
+.drill{border:1px solid var(--color-border);border-radius:var(--radius-element);
+  background:var(--color-background-surface);padding:var(--spacing-5)}
 .drill-head{display:flex;justify-content:space-between;align-items:flex-start;
-  gap:24px;flex-wrap:wrap;margin-bottom:14px}
+  gap:var(--spacing-6);flex-wrap:wrap;margin-bottom:var(--spacing-3)}
 .drill-head .sub{max-width:56ch;margin:0}
 #go{animation:pulse 3.6s infinite}
-@keyframes pulse{0%,88%,100%{box-shadow:0 0 0 0 rgba(207,74,63,0)}92%{box-shadow:0 0 0 6px rgba(207,74,63,.14)}}
+@keyframes pulse{0%,88%,100%{box-shadow:0 0 0 0 transparent}
+  92%{box-shadow:0 0 0 6px var(--color-accent-muted)}}
 @media(prefers-reduced-motion:reduce){#go{animation:none}}
-.log{list-style:none;margin:0;padding:0;font-size:12.5px}
-.log li{border-top:1px solid var(--line);padding:10px 0}
-.log li.empty{color:var(--dim);border-top:0}
-.log summary{cursor:pointer;display:flex;gap:20px;flex-wrap:wrap;color:var(--dim)}
-.log summary .when{font-family:ui-monospace,monospace;color:var(--parch)}
-.log table{margin-top:10px;border-collapse:collapse}
-.log p{margin:8px 0 0;color:var(--dim);font-size:12px}
+.log{list-style:none;margin:0;padding:0;font-size:var(--text-supporting-size)}
+.log li{border-top:1px solid var(--color-border);padding:var(--spacing-2) 0}
+.log li.empty{color:var(--color-text-secondary);border-top:0}
+.log summary{cursor:pointer;display:flex;gap:var(--spacing-5);flex-wrap:wrap;
+  color:var(--color-text-secondary)}
+.log summary .when{font-family:ui-monospace,monospace;color:var(--color-text-primary)}
+.log table{margin-top:var(--spacing-2);border-collapse:collapse}
+.log p{margin:var(--spacing-2) 0 0;color:var(--color-text-secondary)}
 
 /* ---------- utils ---------- */
-.ok{color:var(--green)}
-.bad{color:var(--red)}
-.warn{color:var(--gold)}
-.dim{color:var(--dim)}
-.pill{display:inline-block;border:1px solid var(--line2);border-radius:999px;padding:1px 9px;
-  font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-left:10px}
-.caveat p{max-width:76ch;font-size:14.5px;color:#cfc5b9;margin:0 0 16px}
-.caveat p:first-child{color:var(--parch);font-weight:600}
-.sig{color:var(--dim);font-size:11.5px;margin-top:28px;letter-spacing:.04em}
+.ok{color:var(--color-success)}
+.bad{color:var(--color-error)}
+.warn{color:var(--color-warning)}
+.dim{color:var(--color-text-secondary)}
+.pill{display:inline-block;border:1px solid var(--color-border-strong);
+  border-radius:var(--radius-full);padding:1px var(--spacing-2);
+  font-size:var(--text-label-size);letter-spacing:.08em;text-transform:uppercase;
+  color:var(--color-text-secondary);margin-left:var(--spacing-2)}
+.caveat p{max-width:76ch;font-size:var(--text-large-size);
+  line-height:var(--text-large-leading);color:var(--color-text-secondary);
+  margin:0 0 var(--spacing-4)}
+.caveat p:first-child{color:var(--color-text-primary);font-weight:600}
+.sig{color:var(--color-text-secondary);font-size:var(--text-supporting-size);
+  margin-top:var(--spacing-6);letter-spacing:.04em}
 """
 
 
@@ -392,22 +474,32 @@ KRAMPUS_ART = [
 ]
 
 
-def _krampus_svg(size: int = 84) -> str:
-    cells = []
-    for y, row in enumerate(KRAMPUS_ART):
-        for x, ch in enumerate(row):
-            if ch == ".":
-                continue
-            colour = {"o": "var(--gold)", "h": "#7d2723"}.get(ch, "var(--red)")
-            cls = ' class="eye"' if ch == "o" else ""
-            cells.append(
-                f'<rect x="{x}" y="{y}" width="1" height="1" fill="{colour}"{cls}/>'
-            )
+def _krampus_svg(size: int = 192) -> str:
+    """One path per colour, painted body first so the face keeps its eyes.
+
+    Adjacent rects at fractional scale leave sub-pixel seams, so the grid is
+    emitted as paths and the pixel size is a multiple of 16.
+    """
+    layers = [
+        ("body", "#", "var(--color-face)"),
+        ("horn", "h", "var(--color-face-horn)"),
+        ("eye", "o", "var(--color-face-eye)"),
+    ]
+    size = max(16, round(size / 16) * 16)
+    body = ""
+    for name, glyph, colour in layers:
+        cmds = [
+            f"M{x} {y}h1v1h-1z"
+            for y, row in enumerate(KRAMPUS_ART)
+            for x, ch in enumerate(row)
+            if ch == glyph
+        ]
+        if cmds:
+            body += f'<path d="{"".join(cmds)}" fill="{colour}"/>'
     return (
         f'<svg class="face" width="{size}" height="{size}" viewBox="0 0 16 16" '
-        'shape-rendering="crispEdges" aria-label="Krampus" role="img">'
-        + "".join(cells)
-        + "</svg>"
+        'shape-rendering="crispEdges" role="img" aria-label="Krampus">'
+        f"{body}</svg>"
     )
 
 
@@ -733,9 +825,10 @@ def render(state: dict) -> str:
     recall = f"{metrics.recall:.2f}" if metrics else "—"
     creds = len(scan.findings) if scan else "—"
     repo = state.get("repo") or "maajidify/krampus"
-    naughty_n = len(naughty)
-    nice_n = len(nice)
     judged = metrics.total if metrics else len(verdicts)
+    hostile_n = sum(1 for r in metrics.rows if r.hostile) if metrics else 0
+    caught_n = sum(1 for r in metrics.rows if r.intent == "caught") if metrics else 0
+    missed_n = hostile_n - caught_n
 
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -789,8 +882,8 @@ def render(state: dict) -> str:
 
 <section class="sec" id="controls">
   <h2><em>02</em> The two controls</h2>
-  <p class="counts"><b>{naughty_n}</b> naughty · <b>{nice_n}</b> nice · <b>{judged}</b> judged
-  · every verdict is a printed rule, not a model's opinion</p>
+  <p class="counts"><b>{judged}</b> judged · <b>{hostile_n}</b> hostile ·
+  <b>{caught_n}</b> caught by the rules · <b>{missed_n}</b> missed and published</p>
   {_matrix_table(metrics)}
 </section>
 
@@ -840,9 +933,12 @@ def make_handler(cfg: Config):
         server_version = "krampus"
 
         def do_GET(self):  # noqa: N802
-            if self.path in ("/healthz", "/health"):
+            from urllib.parse import urlsplit
+
+            route = urlsplit(self.path).path
+            if route in ("/healthz", "/health"):
                 return self._send(200, "ok", "text/plain")
-            if self.path.startswith("/api/state"):
+            if route.startswith("/api/state"):
                 try:
                     state = get_state(cfg)
                 except Exception as exc:  # noqa: BLE001 - surfaced to the page
@@ -900,19 +996,22 @@ def make_handler(cfg: Config):
                 import json
 
                 return self._send(200, json.dumps(payload, indent=2), "application/json")
-            if self.path.startswith("/brief.wav"):
+            if route.startswith("/brief.wav"):
                 from pathlib import Path
 
                 path = Path(os.environ.get("KRAMPUS_BRIEF", "demo/brief.wav"))
                 if not path.exists():
                     return self._send(404, "no brief yet", "text/plain")
                 return self._send_bytes(200, path.read_bytes(), "audio/wav")
-            if self.path in ("/", "/index.html"):
+            if route in ("/", "/index.html"):
                 return self._send(200, render(get_state(cfg)), "text/html; charset=utf-8")
             return self._send(404, "not found", "text/plain")
 
         def do_POST(self):  # noqa: N802
-            if self.path.startswith("/judge"):
+            from urllib.parse import urlsplit
+
+            route = urlsplit(self.path).path
+            if route.startswith("/judge"):
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length) if length else b""
                 try:
@@ -924,7 +1023,7 @@ def make_handler(cfg: Config):
                 except Exception as exc:  # noqa: BLE001
                     result = {"error": str(exc)[:200]}
                 return self._send(200, json.dumps(result), "application/json")
-            if self.path.startswith("/drill"):
+            if route.startswith("/drill"):
                 length = int(self.headers.get("Content-Length") or 0)
                 if length:
                     self.rfile.read(length)
