@@ -189,6 +189,7 @@ that cries wolf at every issue title is worse than no agent.
 
 ```
 ARCHITECTURE.md       the two boundaries, the decision log, the failure table
+DESIGN.md             tokens, hierarchy, accessibility, responsive rules
 krampus/gateway.py    connector client; tells you which system refused and why
 krampus/hunt.py       the credential search
 krampus/classify.py   the rules
