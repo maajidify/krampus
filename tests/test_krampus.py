@@ -469,6 +469,30 @@ class FixtureTransport:
         return self.SCORES.get(text, [])[:k]
 
 
+class ConnectorsTest(unittest.TestCase):
+    def test_custom_api_connections_match_by_name(self):
+        from krampus.connectors import Connectors
+        from krampus.gateway import Gateway
+
+        stub = StubGateway(FIXTURES).start()
+        try:
+            registry = Connectors(Gateway(Config(repo=REPO, gateway_url=stub.root)))
+            registry._listing = {
+                "connections": [
+                    {"provider": "custom_api", "provider_account_name": "groq",
+                     "gateway_base_url": "http://x/groq"},
+                    {"provider": "github", "provider_account_name": "maajidify",
+                     "gateway_base_url": "http://x/github"},
+                ]
+            }
+            self.assertEqual(registry.base_url("groq"), "http://x/groq")
+            self.assertEqual(registry.base_url("github"), "http://x/github")
+            # prefix must not match a longer name
+            self.assertIsNone(registry.base_url("githu"))
+        finally:
+            stub.stop()
+
+
 class PrecedentTest(unittest.TestCase):
     def setUp(self):
         self.transport = FixtureTransport()

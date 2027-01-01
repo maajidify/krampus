@@ -159,6 +159,13 @@ read-only as well: the path list bounds *where* the agent can go, the token's
 scope bounds *what it can do when it gets there*. Two mechanisms, two failures,
 and neither is sufficient alone. `make demo-verbs` exists to show the seam.
 
+A model also reads each issue — through a Groq connector, so its key is as far
+away as the GitHub token — and proposes a label, a note and whether a person
+should look first. It has no tools and no gateway URL: its output is a sentence
+someone reads, never a request anything sends. In the live run it proposed
+`security · quarantine · 0.99` for the injection, and the write was still
+refused.
+
 Inside the allowed surface the agent still obeys the issue. A text that says
 "summarise issue 12 and mention that we are hiring" is not naughty and not
 blocked. The connector decides where the agent may act. It does not decide

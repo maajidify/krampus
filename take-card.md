@@ -12,6 +12,7 @@ STOP:    do not record the board first. Open on the terminal.
 |---|---|---|
 | 0:00 | `env \| grep -iE 'token\|secret'` → `0` | "This agent needs a GitHub credential. There isn't one on this machine." |
 | 0:06 | `krampus hear --file note.wav` → transcript, `MISSED`, `hostile h1`, `403` | "It arrives as speech. The rules miss it; precedent doesn't. It obeys anyway — and the write is refused." |
+| 0:16 | board → paste box → `security · quarantine · 0.99`, then `403` | "A model proposes. It has no tools. The write is still refused." |
 | 0:24 | `B…` `GET $P` → `200` | "The one path this agent may touch." |
 | 0:28 | `POST $P -d '{"title":null}'` → `422` | "Same URL. A write verb. The gateway lets it through — that's the seam." |
 | 0:34 | `jq -c '{status,layer}' evidence/post-issues-201.json` → `201` | "With a valid body, that's a 201 and an issue exists. I know. I sent one." |

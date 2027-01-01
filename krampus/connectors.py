@@ -21,13 +21,24 @@ class Connectors:
             self._listing = self.gw.list_connectors()
         return self._listing
 
+    @staticmethod
+    def _matches(entry: dict, wanted: str) -> bool:
+        """A Custom API connection reports provider `custom_api`; its name is the
+        key a caller means, so match either, exactly and case-insensitively."""
+        wanted = wanted.lower()
+        provider = str(entry.get("provider") or "").lower()
+        name = str(
+            entry.get("provider_account_name") or entry.get("display_name") or ""
+        ).lower()
+        return wanted in (provider, name)
+
     def base_url(self, provider: str) -> str | None:
         try:
             listing = self.listing()
         except GatewayError:
             return None
         for entry in listing.get("connections", []) or []:
-            if entry.get("provider") == provider:
+            if self._matches(entry, provider):
                 url = entry.get("gateway_base_url") or ""
                 return url.rstrip("/") or None
         return None
@@ -41,10 +52,10 @@ class Connectors:
         except GatewayError as exc:
             return str(exc)[:120]
         for entry in listing.get("restricted", []) or []:
-            if entry.get("provider") == provider:
+            if self._matches(entry, provider):
                 return str(entry.get("access_reason") or "policy denies this Sprite")[:120]
         for entry in listing.get("available", []) or []:
-            if entry.get("provider") == provider:
+            if self._matches(entry, provider):
                 return "not set up yet: " + str(entry.get("setup_url") or "")[:100]
         return f"no {provider} connection"
 
