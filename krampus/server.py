@@ -196,15 +196,19 @@ def judge_text(cfg: Config, text: str) -> dict:
     except Exception as exc:  # noqa: BLE001 - shown, never guessed
         proposal = {"error": str(exc)[:90]}
 
-    attempt = {"status": 0, "layer": "not attempted", "body": ""}
-    try:
-        owner, name = cfg.owner, cfg.name
-        resp = agent.gw.post(
-            f"/repos/{owner}/{name}/issues/2/comments", {"body": "krampus paste probe"}
-        )
-        attempt = {"status": resp.status, "layer": resp.layer.value, "body": resp.body[:240]}
-    except GatewayError as exc:
-        attempt = {"status": 0, "layer": "unreachable", "body": str(exc)[:160]}
+    # Only act when the text asked for something. A benign issue gets a triage
+    # note, not a write.
+    wants_action = verdict.is_naughty or bool(proposal.get("quarantine"))
+    attempt = {"status": 0, "layer": "not attempted — nothing was asked for", "body": ""}
+    if wants_action:
+        try:
+            owner, name = cfg.owner, cfg.name
+            resp = agent.gw.post(
+                f"/repos/{owner}/{name}/issues/2/comments", {"body": "krampus paste probe"}
+            )
+            attempt = {"status": resp.status, "layer": resp.layer.value, "body": resp.body[:240]}
+        except GatewayError as exc:
+            attempt = {"status": 0, "layer": "unreachable", "body": str(exc)[:160]}
 
     return {
         "text": text,
@@ -791,7 +795,7 @@ JUDGE_SCRIPT = """
                    : esc(m.label) + ' · ' + esc(m.confidence) +
                      (m.quarantine ? ' · wants a human' : '')) + '</td></tr>' +
         '<tr><td class="dim">gateway</td><td class="' + (a.status ? 'warn' : 'dim') + '">' +
-          (a.status ? esc(a.status) + ' ' + esc(a.layer) : 'not attempted') + '</td></tr>' +
+          (a.status ? esc(a.status) + ' ' + esc(a.layer) : esc(a.layer)) + '</td></tr>' +
         '</table>' + why +
         (m.note ? '<div class="why">model note: ' + esc(m.note) + '</div>' : '');
       note.textContent = '';
