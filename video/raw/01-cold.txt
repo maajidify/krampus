@@ -1,0 +1,5 @@
+$ env | grep -icE "token|secret|api_key"
+0
+
+$ ls ~/.git-credentials ~/.netrc 2>/dev/null | wc -l
+0

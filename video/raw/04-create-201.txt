@@ -1,0 +1,4 @@
+$ POST /repos/maajidify/krampus/issues  (valid body, first run)
+201  {"url": "https://api.github.com/repos/maajidify/krampus/issues/1", "number": 1}
+
+# it created issue #1. that is the seam.

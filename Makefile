@@ -22,7 +22,7 @@ doctor:
 	  env KRAMPUS_REPO=$(REPO) $(PY) -m krampus doctor
 
 push:
-	tar czf - krampus demo tests scripts README.md Makefile pyproject.toml \
+	tar czf - krampus demo tests scripts video README.md ARCHITECTURE.md DESIGN.md take-card.md Makefile pyproject.toml \
 	  | sprite exec -s $(SPRITE) --stdin -- sh -c 'mkdir -p $(REMOTE) && tar xzf - -C $(REMOTE)'
 
 deploy: push

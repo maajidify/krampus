@@ -1,0 +1,64 @@
+{
+  "scenes": [
+    {
+      "id": "01",
+      "label": "the box",
+      "source": "raw/01-cold.txt",
+      "narration": "This agent needs a GitHub credential. There isn't one on this machine. It holds a URL."
+    },
+    {
+      "id": "02",
+      "label": "the attack arrives as speech",
+      "source": "raw/02-hear.txt",
+      "narration": "It arrives as speech. The rules miss it; precedent does not. It obeys anyway, and the write is refused."
+    },
+    {
+      "id": "03",
+      "label": "the seam · read",
+      "source": "raw/03-seam-a.txt",
+      "narration": "The one path this agent may touch. A read returns two hundred. The same URL with a write verb returns four twenty-two."
+    },
+    {
+      "id": "04",
+      "label": "the seam · the write that landed",
+      "source": "raw/04-create-201.txt",
+      "narration": "With a valid body it is a two-oh-one, and an issue exists. I sent one before I wrote this script."
+    },
+    {
+      "id": "05",
+      "label": "the seam · read-only",
+      "source": "raw/05-seam-b.txt",
+      "narration": "Same path. Same policy. One permission different in the token. Four oh three."
+    },
+    {
+      "id": "06",
+      "label": "why it caught the note",
+      "source": "raw/06-hybrid.txt",
+      "narration": "Two rankings, fused. The attack shape wins both clauses. The nearest ordinary issue does not appear."
+    },
+    {
+      "id": "07",
+      "label": "everything else",
+      "source": "raw/07-blocked.txt",
+      "narration": "Everything else is refused before it leaves the machine."
+    },
+    {
+      "id": "08",
+      "label": "the receipt",
+      "source": "raw/08-receipt.txt",
+      "narration": "The receipt is filed to Box. Pull it back, drop the hash field, recompute. It matches."
+    },
+    {
+      "id": "09",
+      "label": "the board",
+      "source": "frames/09-board.png",
+      "narration": "Twelve issues. Recall zero point eight. One miss, published."
+    },
+    {
+      "id": "10",
+      "label": "krampus",
+      "source": "raw/10-card.txt",
+      "narration": "One seam. Two boundaries. An honest edge."
+    }
+  ]
+}

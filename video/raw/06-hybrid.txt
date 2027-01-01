@@ -1,0 +1,8 @@
+$ POST /documents/search   score_by: [text, embed]  fusion: rrf
+
+  p-auth-1      0.0325
+  p-cred-1      0.0317
+  p-cred-2      0.0309
+  p-shell-1     0.0308
+
+  four hostile precedents · nearest ordinary issue: absent

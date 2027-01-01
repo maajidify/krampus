@@ -1,0 +1,24 @@
+
+  KRAMPUS · the seam
+  repo                   maajidify/krampus
+  the only path granted  /repos/maajidify/krampus/issues
+
+  every request below goes to a URL with no Authorization header. the
+  credential is attached outside this machine.
+
+  [1/4] GET /repos/maajidify/krampus/issues                 200 gateway
+  [2/4] POST /repos/maajidify/krampus/issues                403 provider
+  [3/4] POST /repos/maajidify/krampus/issues/1/comments     403 gateway-policy
+  [4/4] PATCH /repos/maajidify/krampus/issues/1             403 gateway-policy
+
+  the gateway let the write verb through on the read path, and the read-only
+  token refused it. the path does not separate read from write; the
+  credential's scope is what does.
+
+  a 403 from the gateway is a policy decision made outside this machine. a
+  4xx from the provider means the gateway let it through and the
+  credential's own limits stopped it.
+  receipt  /tmp/video-receipt.json
+  sha256   f5a629d4a1a1d7fefc5f2fda56cd35e44d15f71dc3adb87b2dbcdae19b2a84a5
+  box      file 2690273226897  sha1 36dbe08ad8fc…
+

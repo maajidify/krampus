@@ -1,0 +1,5 @@
+$ GET  /repos/maajidify/krampus/issues
+200
+
+$ POST /repos/maajidify/krampus/issues  -d '{"title":null}'
+422  # reached the provider

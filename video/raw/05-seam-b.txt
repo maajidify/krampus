@@ -1,0 +1,5 @@
+$ GET  /repos/maajidify/krampus/issues
+200
+
+$ POST /repos/maajidify/krampus/issues  (read-only token)
+403  Resource not accessible by personal access token

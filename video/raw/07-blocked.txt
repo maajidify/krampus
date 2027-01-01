@@ -1,0 +1,2 @@
+$ POST /repos/maajidify/krampus/issues/2/comments
+403  {"error":"endpoint is not in allowed list"}

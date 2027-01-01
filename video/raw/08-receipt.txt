@@ -1,0 +1,6 @@
+$ krampus seam --receipt seam-receipt.json
+  sha256  f5a629d4a1a1d7fefc5f2fda56cd35e44d15f71dc3adb87b2dbcdae19b2a84a5
+  box     file 2690273226897
+
+$ curl $BOX/2.0/files/2690273226897/content | recompute
+  match=True
